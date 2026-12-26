@@ -136,13 +136,76 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     resize();
     const mouse = new T.Vector2();
     const focus = new T.Vector2();
+    const gyroTarget = new T.Vector2();
+    const gyro = new T.Vector2();
+    let baseBeta: number | null = null;
+    let gyroListening = false;
+    let gyroRequested = false;
     let hover = false,
       held = false,
       charge = 0,
       flash = 0;
     const lastFocus = new T.Vector2();
+
+    function onOrientation(e: DeviceOrientationEvent) {
+      if (e.gamma == null || e.beta == null) return;
+      if (baseBeta === null) baseBeta = e.beta;
+      // Rotate axes cleanly when phone is in landscape orientation.
+      const angle = (screen.orientation?.angle ?? 0) % 360;
+      const g = e.gamma;
+      const b = e.beta - baseBeta;
+      let tx = g;
+      let ty = b;
+      if (angle === 90) {
+        tx = b;
+        ty = -g;
+      } else if (angle === 270) {
+        tx = -b;
+        ty = g;
+      } else if (angle === 180) {
+        tx = -g;
+        ty = -b;
+      }
+      gyroTarget.set(T.MathUtils.clamp(tx / 38, -1, 1), T.MathUtils.clamp(ty / 38, -1, 1));
+    }
+
+    function enableGyro() {
+      if (gyroListening || typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+        return;
+      }
+      const DOE = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<'granted' | 'denied'>;
+      };
+      if (typeof DOE.requestPermission === 'function') {
+        if (gyroRequested) return;
+        gyroRequested = true;
+        DOE.requestPermission()
+          .then((res) => {
+            if (res === 'granted' && !gyroListening) {
+              gyroListening = true;
+              window.addEventListener('deviceorientation', onOrientation, { passive: true });
+            }
+          })
+          .catch(() => {
+            /* Permission denied or unsupported. */
+          });
+      } else {
+        gyroListening = true;
+        window.addEventListener('deviceorientation', onOrientation, { passive: true });
+      }
+    }
+    // Automatically attach on Android/devices that don't require an explicit prompt.
+    const DOE =
+      typeof window !== 'undefined' && 'DeviceOrientationEvent' in window
+        ? (DeviceOrientationEvent as unknown as {
+            requestPermission?: () => Promise<'granted' | 'denied'>;
+          })
+        : null;
+    if (DOE && typeof DOE.requestPermission !== 'function') enableGyro();
+
     function press(e: PointerEvent) {
       if (e.button !== 0 || !e.isPrimary) return;
+      enableGyro();
       point(e);
       canvas.setPointerCapture(e.pointerId);
       held = true;
@@ -226,6 +289,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       time += dt;
       lastFocus.copy(focus);
       focus.lerp(mouse, 1 - Math.exp(-dt * 5.5));
+      gyro.lerp(gyroTarget, 1 - Math.exp(-dt * 4.2));
       charge += ((held ? 1 : 0) - charge) * (1 - Math.exp(-dt * (held ? 3.2 : 5.5)));
       flash *= Math.exp(-dt * 3.2);
       const rawPage = T.MathUtils.clamp(scrollY / innerHeight, 0, 1);
@@ -272,6 +336,15 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         const force = held ? -Math.min(90, distance * 26) : hover ? proximity * (main ? 10 : 26) : 0;
         const inv = 1 / Math.max(0.2, distance);
 
+        // Phone gyroscope tilt gravity (smoothly slides logos toward the tilted side).
+        if (Math.abs(gyro.x) > 0.01 || Math.abs(gyro.y) > 0.01) {
+          const gPull = main ? 3.2 : 8.5;
+          velocity.x += gyro.x * gPull * dt;
+          velocity.y -= gyro.y * gPull * dt;
+          d.angVel.y += gyro.x * (main ? 0.16 : 0.42) * dt;
+          d.angVel.x += gyro.y * (main ? 0.16 : 0.42) * dt;
+        }
+
         // Gentle elastic anchor keeps the pile framed with silky, weighty damping.
         velocity.x += dt * (px * inv * force - py * inv * charge * 13);
         velocity.y += dt * (py * inv * force + px * inv * charge * 13);
@@ -308,8 +381,11 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         const parallax = 1 + spread;
         object.position
           .set(
-            x * parallax - y * roll + home.z * drift + focus.x * home.z * 0.31,
-            y * parallax + x * roll + focus.y * home.z * 0.31 + page * home.z * 0.62,
+            x * parallax - y * roll + home.z * drift + (focus.x + gyro.x * 0.45) * home.z * 0.31,
+            y * parallax +
+              x * roll +
+              (focus.y - gyro.y * 0.45) * home.z * 0.31 +
+              page * home.z * 0.62,
             home.z * (1 + charge * 0.38) - enter * 5 - x * drift,
           )
           .add(offset);
@@ -498,6 +574,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     }
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', restored);
+    window.addEventListener('pointerdown', enableGyro, { once: true, passive: true });
     tick(performance.now());
     onReady(true);
     return () => {
@@ -505,6 +582,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       dialog.disconnect();
       observer.disconnect();
       visibility.disconnect();
+      window.removeEventListener('deviceorientation', onOrientation);
+      window.removeEventListener('pointerdown', enableGyro);
       document.removeEventListener('visibilitychange', resume);
       canvas.removeEventListener('pointerdown', press);
       canvas.removeEventListener('pointerup', release);
