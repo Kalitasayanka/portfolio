@@ -308,10 +308,43 @@ main {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: opacity 0.48s var(--ease);
+  background: #0d101c;
 }
-.artwork.lens-active .live-preview-layer {
-  opacity: 0.14;
+.repo-card-surface {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(22px, 2.6vw, 38px);
+  min-height: clamp(160px, 16vw, 250px);
+  margin-bottom: 1.4vw;
+  border-radius: clamp(15px, 1.6vw, 30px);
+  border: 1px solid rgba(17, 20, 33, 0.12);
+  background: rgba(255, 255, 255, 0.24);
+  transition:
+    background 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+}
+.project:hover .repo-card-surface {
+  background: rgba(255, 255, 255, 0.42);
+  border-color: rgba(17, 20, 33, 0.22);
+  box-shadow: 0 20px 44px -26px rgba(17, 20, 33, 0.24);
+}
+.repo-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin: 0 !important;
+  color: var(--ink-muted);
+}
+.repo-card-summary {
+  font-size: clamp(15px, 1.2vw, 22px);
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  max-width: 42ch;
 }
 .live-preview-layer iframe {
   border: 0;

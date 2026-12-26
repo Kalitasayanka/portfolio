@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Plot } from './Plot';
 import { WaveText } from './Motion';
 import { ArrowUpRight } from 'lucide-react';
 import { PROFILE, type Project } from '../data/portfolio';
 import { fetchGitHubProjects } from '../utils/githubProjects';
 
-// Renders a live scaled-down website preview inside the card while keeping the
-// static cover art underneath as an instant fallback if a site blocks framing.
+// Renders a live scaled-down website preview inside the card when a GitHub repo has a live URL.
 function LiveWebsiteFrame({ url, title }: { url: string; title: string }) {
   const wrapRef = useRef<HTMLSpanElement>(null);
   const [scale, setScale] = useState(0.45);
@@ -53,7 +51,6 @@ function LiveWebsiteFrame({ url, title }: { url: string; title: string }) {
 
 export function FeaturedWorkSection({
   onSelectProject,
-  motion,
 }: {
   motion: boolean;
   onSelectProject: (p: Project) => void;
@@ -144,12 +141,24 @@ export function FeaturedWorkSection({
         {projects.map((p) => {
           const isLiveSite = Boolean(p.playUrl && /^https?:\/\//i.test(p.playUrl));
           return (
-            <button className="project" key={filter + p.id} onClick={() => onSelectProject(p)}>
-              <span className={isLiveSite ? 'artwork has-live-preview' : 'artwork'}>
-                <img loading="lazy" src={p.image} alt="" />
-                {isLiveSite && p.playUrl && <LiveWebsiteFrame url={p.playUrl} title={p.title} />}
-                {motion && <Plot index={Number(p.index)} />}
-              </span>
+            <button
+              className={isLiveSite ? 'project' : 'project project-repo-only'}
+              key={filter + p.id}
+              onClick={() => onSelectProject(p)}
+            >
+              {isLiveSite && p.playUrl ? (
+                <span className="artwork has-live-preview">
+                  <LiveWebsiteFrame url={p.playUrl} title={p.title} />
+                </span>
+              ) : (
+                <span className="repo-card-surface">
+                  <span className="repo-card-meta small">
+                    <span>{p.engine}</span>
+                    <span>{p.year}</span>
+                  </span>
+                  <span className="repo-card-summary">{p.summary}</span>
+                </span>
+              )}
               <span className="small">
                 <span className="project-index">{p.index}</span>
                 {p.tags.join('  ·  ')}

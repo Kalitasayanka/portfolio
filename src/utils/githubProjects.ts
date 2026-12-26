@@ -39,15 +39,6 @@ function formatTitle(repoName: string): string {
     .trim();
 }
 
-function escapeXml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 function detectCategory(repo: GitHubRepo): Exclude<Project['category'], 'ALL'> {
   const hay = [
     repo.name,
@@ -64,42 +55,6 @@ function detectCategory(repo: GitHubRepo): Exclude<Project['category'], 'ALL'> {
   if (/engine|voxel|webgl|three|physics|tool|editor|compiler|sdk|framework/.test(hay))
     return 'ENGINES';
   return 'GAMES';
-}
-
-function buildCoverDataUrl(title: string, language: string, category: string, index: number): string {
-  const palettes: [string, string, string][] = [
-    ['#0b1022', '#2147ea', '#5c7dff'],
-    ['#0f1224', '#1a3ad8', '#46c2e8'],
-    ['#11131f', '#2845d6', '#7e97ff'],
-    ['#0d1528', '#1f54e8', '#52e0d4'],
-  ];
-  const [bg, accent, glow] = palettes[index % palettes.length];
-  const safeTitle = escapeXml(title.length > 26 ? title.slice(0, 25) + '…' : title);
-  const safeLang = escapeXml((language || 'CODE').toUpperCase());
-  const safeCat = escapeXml(category);
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1344 768" width="1344" height="768">
-    <defs>
-      <radialGradient id="g" cx="76%" cy="28%" r="68%">
-        <stop offset="0%" stop-color="${accent}" stop-opacity="0.72"/>
-        <stop offset="55%" stop-color="${glow}" stop-opacity="0.16"/>
-        <stop offset="100%" stop-color="${bg}" stop-opacity="0"/>
-      </radialGradient>
-      <pattern id="grid" width="84" height="84" patternUnits="userSpaceOnUse">
-        <path d="M 84 0 L 0 0 0 84" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
-      </pattern>
-    </defs>
-    <rect width="1344" height="768" fill="${bg}"/>
-    <rect width="1344" height="768" fill="url(#g)"/>
-    <rect width="1344" height="768" fill="url(#grid)"/>
-    <circle cx="1040" cy="230" r="210" fill="none" stroke="${glow}" stroke-opacity="0.32" stroke-width="2"/>
-    <circle cx="1040" cy="230" r="145" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
-    <text x="92" y="132" fill="${glow}" font-family="ui-monospace,monospace" font-size="24" letter-spacing="4">GITHUB  ·  ${safeCat}  ·  ${safeLang}</text>
-    <text x="92" y="420" fill="#f5f7ff" font-family="Inter,Arial,sans-serif" font-weight="600" font-size="84" letter-spacing="-3">${safeTitle}</text>
-    <text x="92" y="492" fill="#aab6e8" font-family="ui-monospace,monospace" font-size="24" letter-spacing="2">LIVE REPOSITORY</text>
-  </svg>`;
-
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 // Fetches exclusively public non-fork, non-archived repositories from GitHub.
@@ -188,7 +143,7 @@ export async function fetchGitHubProjects(username: string): Promise<{
       role: 'Owner & Developer',
       engine: language,
       status: 'On GitHub',
-      image: buildCoverDataUrl(title, language, category, idx),
+      image: '',
       accent: '#2147ea',
       summary:
         repo.description?.trim() ||

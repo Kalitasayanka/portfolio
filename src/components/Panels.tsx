@@ -133,7 +133,9 @@ function ReelQueueModal({ urls }: { urls: string[] }) {
 function Contact({ project }: { project?: Project }) {
   const [copied, setCopied] = useState('');
   const [topic, setTopic] = useState(project ? 'About ' + project.title : 'Game development');
-  const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent' | 'fallback'>('idle');
+  const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent' | 'activate' | 'fallback'>(
+    'idle',
+  );
   const [draft, setDraft] = useState<{ subject: string; body: string; mailto: string } | null>(null);
   const [draftCopied, setDraftCopied] = useState('');
   const email = project ? PROFILE.emails.collabs : PROFILE.emails.general;
@@ -192,7 +194,9 @@ function Contact({ project }: { project?: Project }) {
           setDraftCopied('');
           setSendState('sending');
 
-          // Static-host-friendly email relay (works directly on GitHub Pages with no backend).
+          // Static-host-friendly email relay with 8s timeout so it never hangs on "Sending…".
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(), 8000);
           try {
             const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(email)}`, {
               method: 'POST',
@@ -200,6 +204,7 @@ function Contact({ project }: { project?: Project }) {
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
               },
+              signal: controller.signal,
               body: JSON.stringify({
                 name,
                 email: sender,
@@ -210,15 +215,25 @@ function Contact({ project }: { project?: Project }) {
                 _template: 'table',
               }),
             });
-            const json = (await res.json().catch(() => null)) as { success?: string | boolean } | null;
+            const json = (await res.json().catch(() => null)) as {
+              success?: string | boolean;
+              message?: string;
+            } | null;
+            const msg = String(json?.message ?? '').toLowerCase();
             if (res.ok && (json?.success === true || json?.success === 'true')) {
               setSendState('sent');
               form.reset();
               return;
             }
+            if (msg.includes('activat') || msg.includes('confirm')) {
+              setSendState('activate');
+              return;
+            }
             setSendState('fallback');
           } catch {
             setSendState('fallback');
+          } finally {
+            window.clearTimeout(timer);
           }
         }}
       >
@@ -256,7 +271,8 @@ function Contact({ project }: { project?: Project }) {
           <textarea name="message" rows={4} maxLength={1000} required />
         </label>
         <button className="pill small dark" type="submit" disabled={sendState === 'sending'}>
-          {sendState === 'sending' ? 'Sending…' : 'Send message'} <ArrowUpRight size={17} />
+          {sendState === 'sending' ? 'Sending…' : sendState === 'sent' ? 'Sent' : 'Send message'}{' '}
+          {sendState === 'sent' ? <Check size={17} /> : <ArrowUpRight size={17} />}
         </button>
         {sendState === 'sent' && (
           <div className="draft-ready" role="status">
@@ -265,12 +281,20 @@ function Contact({ project }: { project?: Project }) {
             </p>
           </div>
         )}
-        {sendState === 'fallback' && draft && (
+        {(sendState === 'activate' || sendState === 'fallback') && draft && (
           <div className="draft-ready" role="status">
             <p>
-              <strong>Couldn’t send automatically.</strong> Open your email app or copy your message
-              below (if this is the first time using the form, confirm the activation email sent to{' '}
-              {email}):
+              {sendState === 'activate' ? (
+                <>
+                  <strong>One-time activation needed.</strong> Check {email} for the FormSubmit
+                  confirmation email, or send right away using either option below:
+                </>
+              ) : (
+                <>
+                  <strong>Direct send took too long or was blocked.</strong> Send right away using
+                  either option below:
+                </>
+              )}
             </p>
             <div className="case-links">
               <a className="pill small" href={draft.mailto}>
@@ -335,9 +359,7 @@ function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
             referrerPolicy="no-referrer"
           />
         </div>
-      ) : (
-        <img className="case-art" src={p.image} alt="" />
-      )}
+      ) : null}
       <div className="case-text">
         <span className="small">
           {p.year} &nbsp; / &nbsp; {p.engine} &nbsp; / &nbsp; {p.status}
