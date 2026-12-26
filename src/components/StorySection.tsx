@@ -122,6 +122,8 @@ export function StorySection({
             <iframe
               ref={iframeRef}
               className="reel-cover-embed"
+              width="1920"
+              height="1080"
               title={`${PROFILE.fullName} showreel preview`}
               src={inlineReelUrl}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

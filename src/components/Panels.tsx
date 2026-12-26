@@ -92,6 +92,8 @@ function ReelQueueModal({ urls }: { urls: string[] }) {
     <div className="reel-embed">
       <iframe
         key={currentUrl}
+        width="1920"
+        height="1080"
         title={`${PROFILE.fullName} showreel ${index + 1} of ${count}`}
         src={embedSrc}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
