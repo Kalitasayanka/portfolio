@@ -36,7 +36,12 @@ export function installLens() {
   const canvas = document.createElement('canvas');
   canvas.className = 'lens';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false });
+  const gl = canvas.getContext('webgl2', {
+    alpha: false,
+    depth: false,
+    antialias: false,
+    powerPreference: 'high-performance',
+  });
   if (!gl) return () => {};
   const program = gl.createProgram()!;
   for (const [type, src] of [

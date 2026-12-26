@@ -10,9 +10,12 @@
   position: sticky;
   top: 0;
   width: 100%;
-  height: 100svh;
+  height: 100dvh;
+  min-height: 100svh;
   overflow: hidden;
   background: #050919;
+  transform: translateZ(0);
+  backface-visibility: hidden;
   box-shadow: inset 0 0 110px rgba(33, 71, 234, calc(var(--iris-glow, 0) * 0.45));
 }
 
@@ -22,6 +25,8 @@
   width: 100%;
   height: 100%;
   display: block;
+  transform: translateZ(0);
+  will-change: transform, opacity;
 }
 
 .journey-vignette {

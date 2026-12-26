@@ -211,7 +211,10 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const w0 = canvas.clientWidth || window.innerWidth;
     const h0 = canvas.clientHeight || window.innerHeight;
 
-    const context = canvas.getContext('webgl2', { antialias: false });
+    const context = canvas.getContext('webgl2', {
+      antialias: false,
+      powerPreference: 'high-performance',
+    });
     if (!context || !context.getExtension('EXT_color_buffer_float')) {
       onSupport(false);
       return;
@@ -441,6 +444,8 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       renderer.setSize(w, h, false);
       composer.setSize(w, h);
     };
+    const vv = window.visualViewport;
+    if (vv) vv.addEventListener('resize', onResize);
     window.addEventListener('resize', onResize);
 
     const darkColor = new THREE.Color(0x050919);
@@ -464,23 +469,33 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       arrival += (targetArrival - arrival) * (1 - Math.exp(-dt * 5.4));
       smoothPtr.lerp(pointerNDC, 1 - Math.exp(-dt * 4.5));
 
-      // Curved unfolding card pop kept strictly inside #journey so it never overlaps .bridge above.
-      if (arrival < 0.999) {
+      // GPU-safe unfolding reveal: desktop uses curved Bezier path, mobile uses native inset()
+      // and snaps cleanly to true edge-to-edge fullscreen once arrived (>= 0.92).
+      const lockThreshold = isMobile ? 0.92 : 0.999;
+      if (arrival < lockThreshold) {
         const open = smoothstep(0, 1, arrival);
         const flex = 1 - open;
-        const w = sticky.offsetWidth;
-        const h = sticky.offsetHeight;
-        const left = w * (0.028 * flex);
-        const right = w * (1 - 0.26 * flex);
-        const top = h * 0.085 * flex;
-        const bend = h * 0.085 * flex;
-        const r = Math.min(24, w * 0.03);
-        sticky.style.clipPath = `path("M ${left + r} ${top + bend} Q ${w * 0.52} ${top - bend} ${right - r} ${top} Q ${right} ${top} ${right} ${top + r} Q ${right - bend * 0.47} ${h * 0.5} ${right - r * 0.2} ${h - r - bend} Q ${right} ${h - bend} ${right - r} ${h - bend} Q ${w * 0.45} ${h - bend * 0.75} ${left + r} ${h} Q ${left} ${h} ${left} ${h - r} Q ${left + bend * 0.7} ${h * 0.4} ${left} ${top + r + bend} Q ${left} ${top + bend} ${left + r} ${top + bend} Z")`;
-        sticky.style.transform = `perspective(1500px) rotateX(${(-10 * flex).toFixed(2)}deg) rotateY(${(-9 * flex).toFixed(2)}deg)`;
+        if (isMobile) {
+          const insetY = (flex * 8).toFixed(2);
+          const insetX = (flex * 5).toFixed(2);
+          const roundPx = Math.round(flex * 26);
+          sticky.style.clipPath = `inset(${insetY}% ${insetX}% round ${roundPx}px)`;
+          sticky.style.transform = `translateZ(0) scale(${(1 - flex * 0.04).toFixed(3)})`;
+        } else {
+          const w = sticky.offsetWidth;
+          const h = sticky.offsetHeight;
+          const left = w * (0.028 * flex);
+          const right = w * (1 - 0.26 * flex);
+          const top = h * 0.085 * flex;
+          const bend = h * 0.085 * flex;
+          const r = Math.min(24, w * 0.03);
+          sticky.style.clipPath = `path("M ${left + r} ${top + bend} Q ${w * 0.52} ${top - bend} ${right - r} ${top} Q ${right} ${top} ${right} ${top + r} Q ${right - bend * 0.47} ${h * 0.5} ${right - r * 0.2} ${h - r - bend} Q ${right} ${h - bend} ${right - r} ${h - bend} Q ${w * 0.45} ${h - bend * 0.75} ${left + r} ${h} Q ${left} ${h} ${left} ${h - r} Q ${left + bend * 0.7} ${h * 0.4} ${left} ${top + r + bend} Q ${left} ${top + bend} ${left + r} ${top + bend} Z")`;
+          sticky.style.transform = `perspective(1500px) rotateX(${(-10 * flex).toFixed(2)}deg) rotateY(${(-9 * flex).toFixed(2)}deg)`;
+        }
         sticky.style.setProperty('--iris-glow', String(flex * Math.min(1, open * 2.4)));
       } else {
         sticky.style.clipPath = 'none';
-        sticky.style.transform = 'none';
+        sticky.style.transform = 'translateZ(0)';
         sticky.style.setProperty('--iris-glow', '0');
       }
 
@@ -651,7 +666,11 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       camera.lookAt(core.root.position.x * 0.28, core.root.position.y * 0.18, 0);
 
       canvas.style.opacity = String(1 - finOp * 0.68);
-      composer.render();
+      if (isMobile) {
+        renderer.render(scene, camera);
+      } else {
+        composer.render();
+      }
     };
 
     rafId = requestAnimationFrame(tick);
@@ -663,6 +682,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       window.removeEventListener('scroll', computeScroll);
       window.removeEventListener('resize', computeScroll);
       window.removeEventListener('pointermove', onPointerMove);
+      if (vv) vv.removeEventListener('resize', onResize);
       window.removeEventListener('resize', onResize);
       scene.traverse((object) => {
         if (object instanceof THREE.InstancedMesh) object.dispose();

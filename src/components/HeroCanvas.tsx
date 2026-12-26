@@ -8,13 +8,23 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
   const [unsupported, setUnsupported] = useState(false);
   useEffect(() => {
     const canvas = ref.current!;
-    const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+    const context = canvas.getContext('webgl2', {
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
     if (!context || !context.getExtension('EXT_color_buffer_float')) {
       setUnsupported(true);
       onReady(false);
       return;
     }
-    const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+    const renderer = new T.WebGLRenderer({
+      canvas,
+      context,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(18, 1, 0.1, 80);
     camera.position.z = 24;
