@@ -234,8 +234,8 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     });
     renderer.setPixelRatio(
       isMobile
-        ? Math.min(window.devicePixelRatio, 1.0)
-        : Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1550000 / (w0 * h0))),
+        ? Math.min(window.devicePixelRatio, 0.9, Math.sqrt(550000 / Math.max(1, w0 * h0)))
+        : Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1550000 / Math.max(1, w0 * h0))),
     );
     renderer.setSize(w0, h0, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -307,7 +307,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     scene.add(passage.root);
 
     // Stage 2: Instanced GPU Compute Shard Constellation
-    const shardCount = isMobile ? 64 : 140;
+    const shardCount = isMobile ? 36 : 140;
     const shardGeo = new RoundedBoxGeometry(0.18, 0.18, 0.18, 1, 0.035);
     const shardMat = new THREE.MeshStandardMaterial({
       color: 0xaed4ff,
@@ -337,7 +337,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     scene.add(shardField);
 
     // Stage 3: Live GPU Vertex-Wave Mathematical Surface (wireframe + glowing vertices)
-    const waveSegs = isMobile ? 26 : 50;
+    const waveSegs = isMobile ? 18 : 50;
     const waveGeo = new THREE.PlaneGeometry(46, 46, waveSegs, waveSegs);
     waveGeo.rotateX(-Math.PI / 2);
     const waveBaseY = new Float32Array(waveGeo.attributes.position.count);
@@ -370,7 +370,8 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       opacity: 0,
     });
     const pulseRings: THREE.Mesh[] = [];
-    for (let i = 0; i < 6; i++) {
+    const pulseCount = isMobile ? 4 : 6;
+    for (let i = 0; i < pulseCount; i++) {
       const m = new THREE.Mesh(pulseRingGeo, pulseMat);
       m.position.z = -i * 6.5;
       pulseGroup.add(m);
@@ -454,6 +455,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const dummy = new THREE.Object3D();
     let rafId = 0;
     let t = 0;
+    let frameIdx = 0;
     let previous = performance.now();
 
     const tick = () => {
@@ -464,6 +466,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       const dt = Math.min(0.085, (now - previous) / 1000);
       previous = now;
       t += dt;
+      frameIdx += 1;
 
       currentP += (targetP - currentP) * (1 - Math.exp(-dt * 5.2));
       arrival += (targetArrival - arrival) * (1 - Math.exp(-dt * 5.4));
@@ -558,9 +561,9 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
           : -Math.min(3.35, 1.88 * camera.aspect) * introW * settle +
             Math.sin((currentP - 0.17) * Math.PI * 3.1) * 1.45 * (1 - introW) * (1 - finaleW);
       const targetY =
-        (camera.aspect <= 1 ? 1.55 * introW * settle + 1.15 * (1 - introW) * (1 - finaleW) : 0) +
+        (camera.aspect <= 1 ? 1.05 * introW * settle + 0.9 * (1 - introW) * (1 - finaleW) : 0) +
         Math.sin(t * 1.2) * 0.12 +
-        waveW * 0.48;
+        waveW * 0.42;
       core.root.position.x = targetX + smoothPtr.x * 0.22;
       core.root.position.y = targetY + smoothPtr.y * 0.16;
       coreGlowLight.position.copy(core.root.position);
@@ -623,7 +626,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       waveMesh.visible = wavePoints.visible = waveW > 0.015;
       waveMat.opacity = waveW * 0.28;
       wavePointsMat.opacity = waveW * 0.72;
-      if (waveMesh.visible) {
+      if (waveMesh.visible && (!isMobile || frameIdx % 2 === 0)) {
         const pos = waveGeo.attributes.position as THREE.BufferAttribute;
         const arr = pos.array as Float32Array;
         const count = pos.count;
