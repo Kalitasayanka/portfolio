@@ -56,9 +56,13 @@
   background: linear-gradient(-90deg, rgba(4, 7, 20, 0.78) 0%, rgba(4, 7, 20, 0.5) 26%, transparent 56%);
 }
 .flight-copy {
-  width: 39vw;
+  width: min(44vw, 680px);
+  max-width: 100%;
   transform: scale(var(--approach, 1));
   transform-origin: left center;
+}
+.flight-note.starboard .flight-copy {
+  transform-origin: right center;
 }
 .flight-label {
   display: flex;
@@ -82,27 +86,26 @@
   background: currentColor;
 }
 .flight-note h2 {
-  font-size: min(5.66vw, 11.4svh);
-  line-height: 0.95;
+  font-size: clamp(28px, min(4.6vw, 9.6svh), 92px);
+  line-height: 0.96;
   font-weight: 500;
-  letter-spacing: -0.066em;
+  letter-spacing: -0.058em;
+  overflow-wrap: break-word;
 }
 .flight-note:first-child .flight-copy {
-  width: 36vw;
+  width: min(42vw, 640px);
+  max-width: 100%;
 }
 .flight-note:first-child h2 {
-  font-size: min(4.98vw, 8.7svh);
+  font-size: clamp(26px, min(4.4vw, 8.2svh), 82px);
 }
 .flight-note:last-child h2 {
-  font-size: min(8.2vw, 14svh);
+  font-size: clamp(32px, min(6.2vw, 11.5svh), 120px);
 }
 
 .flight-note:not(:first-child) h2 {
   font-weight: 540;
-  line-height: 0.94;
-}
-.flight-note:not(:first-child) h2 > span {
-  white-space: nowrap;
+  line-height: 0.95;
 }
 
 .flight-note h2 > span {
@@ -193,16 +196,19 @@
   .flight-copy,
   .flight-note:first-child .flight-copy {
     width: 100%;
+    max-width: 100%;
     position: relative;
+    transform-origin: left bottom;
   }
   .flight-note h2 {
-    font-size: min(12vw, 8.4svh);
+    font-size: clamp(28px, min(9.4vw, 7svh), 58px);
+    letter-spacing: -0.052em;
   }
   .flight-note:first-child h2 {
-    font-size: min(10.6vw, 6.35svh);
+    font-size: clamp(26px, min(8.8vw, 6svh), 52px);
   }
   .flight-note:last-child h2 {
-    font-size: min(17.5vw, 11svh);
+    font-size: clamp(34px, min(12vw, 9svh), 72px);
   }
   .flight-note:first-child {
     padding-bottom: 6svh;
