@@ -25,7 +25,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 // Builds the precision-machined Crystal Shader Engine Core:
 // translucent refractive icosahedron, glowing octahedron plasma heart,
 // 8 exploding crystal armor plates, and 3 counter-rotating titanium gimbal rings.
-function buildEngineCore() {
+function buildEngineCore(isMobile: boolean) {
   const root = new THREE.Group();
 
   const titanium = new THREE.MeshStandardMaterial({
@@ -54,23 +54,36 @@ function buildEngineCore() {
     color: 0x5ef0ff,
   });
 
-  // Outer refractive crystal icosahedron
+  // Outer refractive crystal icosahedron (skip expensive double-pass transmission on mobile GPUs)
   const prismGeo = new THREE.IcosahedronGeometry(1.16, 0);
-  const prismMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdceeff,
-    metalness: 0.04,
-    roughness: 0.04,
-    transmission: 0.88,
-    thickness: 2.2,
-    ior: 1.62,
-    iridescence: 0.95,
-    iridescenceIOR: 1.38,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    attenuationColor: new THREE.Color(0x2856ff),
-    attenuationDistance: 2.6,
-    envMapIntensity: 1.85,
-  });
+  const prismMat = isMobile
+    ? new THREE.MeshPhysicalMaterial({
+        color: 0xaad4ff,
+        metalness: 0.12,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.52,
+        iridescence: 0.9,
+        iridescenceIOR: 1.38,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        envMapIntensity: 1.6,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0xdceeff,
+        metalness: 0.04,
+        roughness: 0.04,
+        transmission: 0.88,
+        thickness: 2.2,
+        ior: 1.62,
+        iridescence: 0.95,
+        iridescenceIOR: 1.38,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        attenuationColor: new THREE.Color(0x2856ff),
+        attenuationDistance: 2.6,
+        envMapIntensity: 1.85,
+      });
   const prism = new THREE.Mesh(prismGeo, prismMat);
   root.add(prism);
 
@@ -208,13 +221,19 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     }
     canvas.addEventListener('webglcontextlost', lost);
 
+    const isMobile =
+      window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
     const renderer = new THREE.WebGLRenderer({
       context,
       canvas,
       antialias: false,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1550000 / (w0 * h0))));
+    renderer.setPixelRatio(
+      isMobile
+        ? Math.min(window.devicePixelRatio, 1.0)
+        : Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1550000 / (w0 * h0))),
+    );
     renderer.setSize(w0, h0, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.86;
@@ -255,7 +274,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     scene.add(coreGlowLight);
 
     // Centerpiece: Crystal Shader Engine Core
-    const core = buildEngineCore();
+    const core = buildEngineCore(isMobile);
     scene.add(core.root);
 
     // Stage 1 subtle optical framing ring behind the core
@@ -284,8 +303,8 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const passage = corridor();
     scene.add(passage.root);
 
-    // Stage 2: Instanced GPU Compute Shard Constellation (140 orbiting beveled blocks)
-    const shardCount = 140;
+    // Stage 2: Instanced GPU Compute Shard Constellation
+    const shardCount = isMobile ? 64 : 140;
     const shardGeo = new RoundedBoxGeometry(0.18, 0.18, 0.18, 1, 0.035);
     const shardMat = new THREE.MeshStandardMaterial({
       color: 0xaed4ff,
@@ -315,7 +334,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     scene.add(shardField);
 
     // Stage 3: Live GPU Vertex-Wave Mathematical Surface (wireframe + glowing vertices)
-    const waveSegs = 50;
+    const waveSegs = isMobile ? 26 : 50;
     const waveGeo = new THREE.PlaneGeometry(46, 46, waveSegs, waveSegs);
     waveGeo.rotateX(-Math.PI / 2);
     const waveBaseY = new Float32Array(waveGeo.attributes.position.count);

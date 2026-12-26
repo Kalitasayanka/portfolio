@@ -112,7 +112,13 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
 
       camera.fov = T.MathUtils.radToDeg(2 * Math.atan(h / 48));
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65, Math.sqrt(2600000 / (width * height))));
+      const isMobile =
+        window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
+      renderer.setPixelRatio(
+        isMobile
+          ? Math.min(devicePixelRatio, 1.05, Math.sqrt(900000 / (width * height)))
+          : Math.min(devicePixelRatio, 1.65, Math.sqrt(2600000 / (width * height))),
+      );
       renderer.setSize(width, height, false);
     };
     const observer = new ResizeObserver(resize);
@@ -310,7 +316,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       // Guarantees zero interpenetration at every tilt, spin, hover, hold, or scatter frame.
       const boundX = w * 0.49;
       const boundY = h * 0.47;
-      for (let pass = 0; pass < 8; pass++) {
+      const collisionPasses = window.innerWidth <= 820 ? 4 : 8;
+      for (let pass = 0; pass < collisionPasses; pass++) {
         for (let i = 0; i < pieces.length; i++) {
           const a = pieces[i];
           const ra = pieceBounds[i].r3D * a.object.scale.x;

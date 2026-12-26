@@ -555,61 +555,80 @@ footer {
   .story-text {
     flex-direction: column;
     align-items: start;
-    gap: 28px;
+    gap: 24px;
   }
   .story-text h2 {
     font-size: 13vw;
   }
   .story-text > div {
-    width: auto;
+    width: 100%;
+    padding-right: 0;
   }
-
   .story p {
-    max-width: 56vw;
+    max-width: 100%;
   }
 }
 @media (max-width: 700px) {
   .projects {
     grid-template-columns: 1fr;
-    row-gap: 46px;
+    row-gap: 40px;
   }
-
   .project-name {
-    font-size: 7.6vw;
+    font-size: clamp(22px, 6.8vw, 34px);
+    gap: 12px;
   }
   .filters {
     width: 100%;
-    gap: 6px;
-    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
   .filters button {
-    font-size: clamp(12px, 3.65vw, 17px);
+    font-size: 13px;
+    min-height: 38px;
+    padding: 0 0.95em;
   }
   .project .small {
-    margin-top: 15px;
-    font-size: clamp(10px, 2.6vw, 12px);
-    gap: 0.85em;
+    margin-top: 14px;
+    font-size: 11px;
+    gap: 0.75em;
+    flex-wrap: wrap;
+  }
+  .repo-card-surface {
+    min-height: 140px;
+    padding: 20px;
+    gap: 16px;
   }
   .reel-cover-wrap {
-    margin-top: 56px;
+    margin-top: 44px;
   }
   .reel-cover {
-    aspect-ratio: 1.25;
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+  }
+  .reel-audio-toggle {
+    right: 10px;
+    bottom: 10px;
+    padding: 7px 11px;
+    font-size: 10px;
   }
   .story p {
-    max-width: 76vw;
+    max-width: 100%;
   }
-
+  .foot-head button {
+    font-size: clamp(38px, 11.5vw, 72px);
+  }
   .foot-cols {
-    margin: 52px 0;
+    margin: 44px 0;
     flex-direction: column;
     align-items: start;
+    gap: 24px;
   }
   .socials {
-    gap: 12px;
+    gap: 14px;
   }
   .work {
-    padding-bottom: 88px;
+    padding-bottom: 72px;
   }
 }
 .projects {

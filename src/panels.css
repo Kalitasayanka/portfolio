@@ -366,15 +366,45 @@ textarea:focus {
   background: #ffffff;
 }
 @media (max-width: 700px) {
+  .panel:not(.reel-panel) {
+    width: calc(100vw - 20px);
+    max-height: 90dvh;
+    border-radius: 20px;
+  }
   .panel-body {
-    padding-top: 60px;
+    padding: 58px 20px 26px;
+  }
+  .case-text {
+    padding: 24px 20px 28px;
+  }
+  .case-browser-bar {
+    height: 52px;
+    padding: 0 54px 0 12px;
+    gap: 8px;
+  }
+  .case-browser-open {
+    height: 32px;
+    padding: 0 10px;
+  }
+  .case-browser iframe {
+    height: clamp(230px, 42vh, 340px);
+  }
+  .close {
+    width: 36px;
+    height: 36px;
+    top: 8px;
+    right: 10px;
+  }
+  .reel-panel .close {
+    top: 12px;
+    right: 12px;
   }
   .panel .socials {
     font-size: 13px;
-    gap: 10px;
+    gap: 12px;
   }
   .menu-panel {
-    margin: 14px auto auto;
+    margin: 12px auto auto;
   }
 }
 .still *,

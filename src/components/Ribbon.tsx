@@ -55,10 +55,12 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
     let journeyTop = Infinity;
     let chapterTops: number[] = [];
 
+    const isMobile =
+      innerWidth <= 820 || matchMedia('(hover: none), (pointer: coarse)').matches;
     const measure = () => {
       w = canvas.clientWidth || innerWidth;
       h = canvas.clientHeight || innerHeight;
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = isMobile ? 1 : Math.min(2, devicePixelRatio || 1);
       const cw = Math.max(1, Math.round(w * dpr));
       const ch = Math.max(1, Math.round(h * dpr));
       if (canvas.width !== cw) canvas.width = cw;
