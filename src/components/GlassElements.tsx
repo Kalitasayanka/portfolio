@@ -12,7 +12,6 @@ const SELECTOR = [
   '.filters button',
   '.register button',
   '.case-browser-open',
-  '.motion',
   'nav button',
   '.skip-flight',
 ].join(',');

@@ -404,13 +404,11 @@ function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
 interface Props {
   panel: Panel;
   onChange: (value: Panel | null) => void;
-  motion: boolean;
   journey: boolean;
   reelUrls: string[];
-  onMotion: () => void;
   onNavigate: (id: string) => void;
 }
-export function Panels({ panel, onChange, motion, journey, reelUrls, onMotion, onNavigate }: Props) {
+export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [context, setContext] = useState<Project>();
   const kind = typeof panel === 'string' ? panel : 'case';
@@ -467,14 +465,6 @@ export function Panels({ panel, onChange, motion, journey, reelUrls, onMotion, o
                 </button>
               ))}
             </nav>
-            <button
-              className="small motion"
-              aria-label="Motion"
-              onClick={onMotion}
-              aria-pressed={motion}
-            >
-              Motion {motion ? 'on' : 'off'}
-            </button>
             <Socials />
           </>
         )}

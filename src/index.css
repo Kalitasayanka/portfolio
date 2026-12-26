@@ -514,8 +514,7 @@ header.past-register + main .register:not(:has(:focus-visible)) {
 }
 
 /* Clear colorless liquid glass with chromatic rainbow edge refraction (no colored fills, no shine, no frost, no plain links/popups) */
-.animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, .motion, nav button, .skip-flight),
-.still :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, .motion, nav button, .skip-flight) {
+.animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, nav button, .skip-flight) {
   backdrop-filter: url(#apple-liquid-glass);
   -webkit-backdrop-filter: none;
   box-shadow:
@@ -527,7 +526,7 @@ header.past-register + main .register:not(:has(:focus-visible)) {
     0 8px 20px -14px rgba(17, 20, 33, 0.22);
 }
 
-.animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, .motion, nav button, .skip-flight).glass-hover {
+.animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, nav button, .skip-flight).glass-hover {
   transform: perspective(560px) translate3d(var(--g-tx, 0px), var(--g-ty, 0px), 0)
     rotateX(var(--g-rx, 0deg)) rotateY(var(--g-ry, 0deg)) scale(1.02);
   transition:
