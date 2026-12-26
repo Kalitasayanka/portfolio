@@ -1,0 +1,49 @@
+import { WaveText } from './Motion';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { PROFILE } from '../data/portfolio';
+
+export function Socials() {
+  return (
+    <div className="socials">
+      {PROFILE.socials.map((s) => (
+        <a key={s.label} href={s.href} target="_blank" rel="noreferrer">
+          {s.label} <ArrowUpRight size={15} />
+        </a>
+      ))}
+    </div>
+  );
+}
+export function FooterSection({ onContact }: { onContact: () => void }) {
+  return (
+    <footer id="contact">
+      <div className="foot-head">
+        <button onClick={onContact}>
+          <WaveText text="Get in touch" /> <ArrowUpRight strokeWidth={1.35} />
+        </button>
+        <a href="#top" aria-label="Back to top" className="back">
+          <ArrowUp size={25} />
+        </a>
+      </div>
+      <div className="foot-cols">
+        <div>
+          <p className="small">Based in India</p>
+          {PROFILE.locationLines[0]}
+        </div>
+        <div>
+          <p className="small">General enquiries</p>
+          <a href={'mailto:' + PROFILE.emails.general}>{PROFILE.emails.general}</a>
+        </div>
+        <div>
+          <p className="small">Collaborations</p>
+          <a href={'mailto:' + PROFILE.emails.collabs}>{PROFILE.emails.collabs}</a>
+        </div>
+      </div>
+      <div className="foot-bottom">
+        <span>
+          © {new Date().getFullYear()} {PROFILE.fullName}
+        </span>
+        <Socials />
+      </div>
+    </footer>
+  );
+}
