@@ -130,11 +130,37 @@ export function VirtualSystemWindow({
   const [session, setSession] = useState<VirtualRepoSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [runKey, setRunKey] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [selectedPath, setSelectedPath] = useState('');
   const [fileCode, setFileCode] = useState('');
   const [fileLoading, setFileLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setFullscreen(false);
+  }, [project.id]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onCancel = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setFullscreen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setFullscreen(false);
+      }
+    };
+    document.addEventListener('cancel', onCancel, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('cancel', onCancel, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [fullscreen]);
 
   useEffect(() => {
     let alive = true;
@@ -196,7 +222,7 @@ export function VirtualSystemWindow({
     mode === 'live' && hasDeployedUrl ? initialPlayUrl! : project.repoUrl || initialPlayUrl;
 
   return (
-    <div className={expanded ? 'case-browser case-vm expanded' : 'case-browser case-vm'}>
+    <div className={fullscreen ? 'case-browser case-vm fullscreen' : 'case-browser case-vm'}>
       <div className="case-browser-bar">
         <span className="case-browser-dots" aria-hidden="true">
           <i />
@@ -250,12 +276,14 @@ export function VirtualSystemWindow({
 
         <button
           type="button"
-          className="vm-icon-btn"
-          aria-label={expanded ? 'Restore window size' : 'Expand virtual window'}
-          title={expanded ? 'Restore window size' : 'Expand virtual window'}
-          onClick={() => setExpanded((v) => !v)}
+          className={fullscreen ? 'vm-fullscreen-btn active' : 'vm-fullscreen-btn'}
+          aria-pressed={fullscreen}
+          aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'}
+          title={fullscreen ? 'Exit full screen' : 'Enter full screen'}
+          onClick={() => setFullscreen((v) => !v)}
         >
-          {expanded ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+          {fullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+          <span>{fullscreen ? 'Exit' : 'Fullscreen'}</span>
         </button>
 
         {externalHref && (
@@ -276,6 +304,8 @@ export function VirtualSystemWindow({
           title={`${project.title} live website`}
           src={initialPlayUrl}
           loading="lazy"
+          allow="fullscreen"
+          allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           referrerPolicy="no-referrer"
         />
@@ -290,6 +320,8 @@ export function VirtualSystemWindow({
             key={`vm-${runKey}`}
             title={`${project.title} virtual sandbox`}
             srcDoc={session.srcDoc}
+            allow="fullscreen"
+            allowFullScreen
             sandbox="allow-scripts allow-forms allow-modals"
             referrerPolicy="no-referrer"
           />

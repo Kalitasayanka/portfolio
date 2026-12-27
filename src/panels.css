@@ -163,13 +163,50 @@ nav button svg {
 .panel.case-panel {
   width: min(94vw, 1080px);
 }
+.panel.case-panel:has(.case-browser.fullscreen) {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
 .case-panel .panel-body {
   padding: 0;
+}
+.panel.case-panel:has(.case-browser.fullscreen) .panel-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.panel.case-panel:has(.case-browser.fullscreen) .case-text {
+  display: none;
+}
+.case-panel .close {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.08);
+}
+.case-panel .close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
 }
 .case-browser {
   width: 100%;
   background: #0d101c;
   border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+.case-browser.fullscreen {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 0;
+}
+.case-browser.fullscreen .case-browser-bar {
+  flex-shrink: 0;
 }
 .case-browser-bar {
   display: flex;
@@ -232,10 +269,35 @@ nav button svg {
   border: 0;
   background: #0d101c;
 }
-.case-browser.expanded iframe,
-.case-browser.expanded .vm-console-stage,
-.case-browser.expanded .vm-explorer {
-  height: 78dvh;
+.case-browser.fullscreen iframe,
+.case-browser.fullscreen .vm-console-stage,
+.case-browser.fullscreen .vm-explorer,
+.case-browser.fullscreen .vm-loading {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.vm-fullscreen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.vm-fullscreen-btn:hover,
+.vm-fullscreen-btn.active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 .vm-tabs {
   display: inline-flex;
@@ -665,8 +727,15 @@ textarea:focus {
   .case-browser iframe {
     height: clamp(320px, 54vh, 480px);
   }
-  .case-browser.expanded iframe {
-    height: 74dvh;
+  .case-browser.fullscreen iframe {
+    height: 100%;
+  }
+  .vm-fullscreen-btn span {
+    display: none;
+  }
+  .vm-fullscreen-btn {
+    width: 32px;
+    padding: 0;
   }
   .case-browser-url {
     display: none;
