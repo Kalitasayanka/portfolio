@@ -30,7 +30,7 @@ function trackSections() {
   let observedNodes: Element[] = [];
   let revealRaf = 0;
 
-  const stageSelectors = ['.hero', '.story-text', '.reel-cover-wrap', '.work', '.bridge', '#journey', 'footer'];
+  const stageSelectors = ['.hero', '.story-text', '.work', '.bridge', '#journey', 'footer'];
   const stageNodes = stageSelectors
     .map((sel) => document.querySelector<HTMLElement>(sel))
     .filter((el): el is HTMLElement => Boolean(el));
@@ -39,6 +39,7 @@ function trackSections() {
   });
 
   function isStageVisible(node: Element) {
+    if (innerWidth <= 840) return true;
     const solo = node.closest('.stage-solo');
     return !solo || solo.classList.contains('stage-active');
   }
@@ -208,6 +209,8 @@ function trackSections() {
       // Curve the silhouette as the reel unfolds, then straighten the frame at centre.
       cover.style.clipPath = `path("M ${left + r} ${top + bend} Q ${w * 0.52} ${top - bend} ${right - r} ${top} Q ${right} ${top} ${right} ${top + r} Q ${right - bend * 0.47} ${h * 0.5} ${right - r * 0.2} ${h - r - bend} Q ${right} ${h - bend} ${right - r} ${h - bend} Q ${w * 0.45} ${h - bend * 0.75} ${left + r} ${h} Q ${left} ${h} ${left} ${h - r} Q ${left + bend * 0.7} ${h * 0.4} ${left} ${top + r + bend} Q ${left} ${top + bend} ${left + r} ${top + bend} Z")`;
       cover.style.setProperty('--bend', String(flex + exit));
+    } else if (cover.style.clipPath) {
+      cover.style.removeProperty('clip-path');
     }
 
     if (keepGoing) frame = requestAnimationFrame(draw);

@@ -422,14 +422,20 @@ nav svg,
     opacity: 1;
   }
 }
+@media (max-width: 840px) {
+  .animated .stage-solo:not(.stage-active):not(:focus-within) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 @media (max-width: 700px) {
   .bridge {
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    gap: 28px;
-    padding-block: calc(var(--head) + var(--button) + 32px) 48px;
-    min-height: 100svh;
+    gap: 20px;
+    padding-block: calc(var(--head) + var(--button) + 22px) 44px;
+    min-height: auto;
   }
 }
 .animated .contact-panel .panel-body,
@@ -443,8 +449,8 @@ nav svg,
     top: auto;
     transform: none;
     align-self: center;
-    width: clamp(190px, 56vw, 270px);
-    margin-top: 8px;
+    width: clamp(180px, 50vw, 240px);
+    margin-top: 4px;
   }
   .bridge h2 {
     font-size: clamp(42px, 13.5vw, 68px);

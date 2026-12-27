@@ -32,17 +32,7 @@ export function StorySection({
     if (!paused) setPreviewRequested(true);
   }, [paused]);
 
-  const visualEmbedUrl = reelUrls.length
-    ? getYouTubeEmbedUrl(reelUrls[0], {
-        mute: true,
-        loop: true,
-        controls: false,
-        enableJsApi: false,
-        playlistUrls: reelUrls,
-      })
-    : null;
-
-  const soundtrackEmbedUrl = reelUrls.length
+  const inlineReelUrl = reelUrls.length
     ? getYouTubeEmbedUrl(reelUrls[0], {
         mute: true,
         loop: true,
@@ -59,14 +49,10 @@ export function StorySection({
   }, []);
 
   const syncPlayback = useCallback(() => {
-    if (!previewLoaded) return;
-    if (pausedRef.current) {
-      sendCommand('mute');
-      sendCommand('pauseVideo');
-      return;
-    }
+    if (!previewLoaded || pausedRef.current) return;
     sendCommand('playVideo');
-    if (mutedRef.current) {
+    const canUnmute = Boolean(navigator.userActivation?.hasBeenActive);
+    if (mutedRef.current || !canUnmute) {
       sendCommand('mute');
     } else {
       sendCommand('setVolume', [80]);
@@ -76,10 +62,10 @@ export function StorySection({
 
   // Complete YouTube iframe JS API handshake once mounted so play/unMute commands never drop.
   useEffect(() => {
-    if (!previewLoaded) return;
+    if (!previewLoaded || paused) return;
     const pingListening = () => {
       iframeRef.current?.contentWindow?.postMessage(
-        JSON.stringify({ event: 'listening', id: 'story-reel' }),
+        JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
         'https://www.youtube.com',
       );
     };
@@ -92,7 +78,7 @@ export function StorySection({
       pingListening();
     }, 250);
     return () => window.clearInterval(timer);
-  }, [previewLoaded, playerReady]);
+  }, [previewLoaded, playerReady, paused]);
 
   // Listen to YouTube player state so we know when unmuted audio is active.
   useEffect(() => {
@@ -132,19 +118,30 @@ export function StorySection({
     syncPlayback();
   }, [paused, muted, previewLoaded, playerReady, syncPlayback]);
 
-  // If browser autoplay policy keeps the iframe muted before user interaction, unlock audio on first gesture anywhere.
+  // Reset loaded/ready flags whenever the inline iframe unmounts (e.g. while fullscreen reel is open).
   useEffect(() => {
-    if (!previewLoaded) return;
+    if (paused) {
+      setPreviewLoaded(false);
+      setPlayerReady(false);
+      audioConfirmedRef.current = false;
+    }
+  }, [paused]);
+
+  // Unmute cleanly on the very first user gesture anywhere if browser autoplay policy deferred audio.
+  useEffect(() => {
+    if (!previewLoaded || paused) return;
     const unlock = () => {
-      if (audioConfirmedRef.current || pausedRef.current || mutedRef.current) return;
-      syncPlayback();
+      if (pausedRef.current || mutedRef.current) return;
+      sendCommand('playVideo');
+      sendCommand('setVolume', [80]);
+      sendCommand('unMute');
     };
     const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'click'];
     events.forEach((ev) => window.addEventListener(ev, unlock, { capture: true, passive: true }));
     return () => {
       events.forEach((ev) => window.removeEventListener(ev, unlock, { capture: true }));
     };
-  }, [previewLoaded, syncPlayback]);
+  }, [previewLoaded, paused, sendCommand]);
 
   return (
     <section className="story section" id="story" tabIndex={-1}>
@@ -189,27 +186,29 @@ export function StorySection({
           <a
             href="#showreel"
             aria-label="Open showreel"
-            className={visualEmbedUrl ? 'reel-cover has-live-reel' : 'reel-cover'}
+            className={inlineReelUrl ? 'reel-cover has-live-reel' : 'reel-cover'}
             onClick={(e) => {
               e.preventDefault();
               onOpenReel();
             }}
           >
             <img loading="lazy" src="./images/showreel-core.webp" alt="" width="1344" height="768" />
-            {visualEmbedUrl && previewRequested && (
+            {inlineReelUrl && previewRequested && !paused && (
               <iframe
+                onLoad={() => setPreviewLoaded(true)}
+                ref={iframeRef}
                 className="reel-cover-embed"
                 title={`${PROFILE.fullName} showreel preview`}
-                src={visualEmbedUrl}
+                src={inlineReelUrl}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 referrerPolicy="strict-origin-when-cross-origin"
                 tabIndex={-1}
                 aria-hidden="true"
               />
             )}
-            {motion && !visualEmbedUrl && <Plot index={0} />}
+            {motion && !inlineReelUrl && <Plot index={0} />}
           </a>
-          {soundtrackEmbedUrl && (
+          {inlineReelUrl && (
             <button
               type="button"
               className="reel-audio-toggle small"
@@ -229,19 +228,6 @@ export function StorySection({
           )}
         </div>
       </div>
-      {soundtrackEmbedUrl && previewRequested && (
-        <iframe
-          onLoad={() => setPreviewLoaded(true)}
-          ref={iframeRef}
-          className="reel-soundtrack-host"
-          title={`${PROFILE.fullName} showreel soundtrack`}
-          src={soundtrackEmbedUrl}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          referrerPolicy="strict-origin-when-cross-origin"
-          tabIndex={-1}
-          aria-hidden="true"
-        />
-      )}
     </section>
   );
 }

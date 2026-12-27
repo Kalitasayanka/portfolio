@@ -141,17 +141,6 @@ main {
   position: relative;
   width: 100%;
 }
-.reel-soundtrack-host {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  width: 200px;
-  height: 112px;
-  opacity: 0.008;
-  border: 0;
-  pointer-events: none;
-  z-index: -5;
-}
 .reel-cover {
   display: block;
   position: relative;
@@ -618,47 +607,46 @@ footer {
   .story-text {
     grid-template-columns: 1fr;
     align-content: center;
-    gap: 24px;
+    gap: 20px;
     min-height: auto;
-    padding-block: calc(var(--head) + var(--button) + 28px) 44px;
+    padding-block: calc(var(--head) + var(--button) + 24px) 28px;
   }
   .story-text h2 {
     font-size: clamp(40px, 11.5vw, 68px);
   }
   .story-lead {
-    gap: 14px;
+    gap: 12px;
   }
   .story-body {
     padding-right: 0;
-    gap: 22px;
+    gap: 20px;
   }
   .story-copy p {
     font-size: clamp(15px, 3.9vw, 20px);
     line-height: 1.5;
   }
   .story-skills {
-    gap: 16px 20px;
+    gap: 14px 18px;
   }
 }
 @media (max-width: 400px) {
   .story-skills {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 }
 @media (max-width: 700px) {
   .work {
     min-height: auto;
-    padding-top: calc(var(--head) + var(--button) + 28px);
-    padding-bottom: 56px;
+    padding-block: 44px 52px;
   }
   .work-head {
     gap: 16px;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
   }
   .projects {
     grid-template-columns: 1fr;
-    row-gap: 34px;
+    row-gap: 32px;
   }
   .artwork {
     margin-bottom: 14px;
@@ -685,9 +673,9 @@ footer {
     flex-wrap: wrap;
   }
   .reel-cover-wrap {
-    min-height: 100svh;
+    min-height: auto;
     margin-top: 0;
-    padding-block: calc(var(--head) + var(--button) + 20px) 48px;
+    padding-block: 12px 44px;
   }
   .reel-cover {
     aspect-ratio: 16 / 10;
@@ -710,10 +698,10 @@ footer {
     max-width: 100%;
   }
   footer {
-    min-height: 100svh;
-    justify-content: space-between;
-    gap: 28px;
-    padding: calc(var(--head) + var(--button) + 44px) var(--gutter) 38px;
+    min-height: auto;
+    justify-content: flex-start;
+    gap: 24px;
+    padding: 52px var(--gutter) 36px;
   }
   .foot-head button {
     font-size: clamp(36px, 11vw, 64px);
