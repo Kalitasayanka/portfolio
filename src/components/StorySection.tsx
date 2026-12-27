@@ -32,7 +32,17 @@ export function StorySection({
     if (!paused) setPreviewRequested(true);
   }, [paused]);
 
-  const inlineReelUrl = reelUrls.length
+  const visualEmbedUrl = reelUrls.length
+    ? getYouTubeEmbedUrl(reelUrls[0], {
+        mute: true,
+        loop: true,
+        controls: false,
+        enableJsApi: false,
+        playlistUrls: reelUrls,
+      })
+    : null;
+
+  const soundtrackEmbedUrl = reelUrls.length
     ? getYouTubeEmbedUrl(reelUrls[0], {
         mute: true,
         loop: true,
@@ -103,6 +113,14 @@ export function StorySection({
         if (data.info.muted === false && data.info.playerState === 1) {
           audioConfirmedRef.current = true;
         }
+        // Recover cleanly if a browser/embed pauses playback while still unpaused on the site.
+        if (data.info.playerState === 2 && !pausedRef.current) {
+          sendCommand('playVideo');
+        }
+      } else if (data.event === 'onStateChange' && typeof data.info === 'number') {
+        if (data.info === 2 && !pausedRef.current) {
+          sendCommand('playVideo');
+        }
       }
     };
     window.addEventListener('message', onMessage);
@@ -167,46 +185,63 @@ export function StorySection({
         </div>
       </div>
       <div className="reel-cover-wrap">
-        <a
-          href="#showreel"
-          aria-label="Open showreel"
-          className={inlineReelUrl ? 'reel-cover has-live-reel' : 'reel-cover'}
-          onClick={(e) => {
-            e.preventDefault();
-            onOpenReel();
-          }}
-        >
-          <img loading="lazy" src="./images/showreel-core.webp" alt="" width="1344" height="768" />
-          {inlineReelUrl && previewRequested && (
-            <iframe
-              onLoad={() => setPreviewLoaded(true)}
-              ref={iframeRef}
-              className="reel-cover-embed"
-              width="1920"
-              height="1080"
-              title={`${PROFILE.fullName} showreel preview`}
-              src={inlineReelUrl}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              referrerPolicy="strict-origin-when-cross-origin"
-              tabIndex={-1}
-              aria-hidden="true"
-            />
-          )}
-          {motion && !inlineReelUrl && <Plot index={0} />}
-        </a>
-        {inlineReelUrl && (
-          <button
-            type="button"
-            className="reel-audio-toggle small"
-            aria-label={muted ? 'Unmute showreel' : 'Mute showreel'}
-            aria-pressed={!muted}
-            onClick={() => setMuted((value) => !value)}
+        <div className="reel-frame">
+          <a
+            href="#showreel"
+            aria-label="Open showreel"
+            className={visualEmbedUrl ? 'reel-cover has-live-reel' : 'reel-cover'}
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenReel();
+            }}
           >
-            {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-            <span>{muted ? 'Sound off' : 'Sound on'}</span>
-          </button>
-        )}
+            <img loading="lazy" src="./images/showreel-core.webp" alt="" width="1344" height="768" />
+            {visualEmbedUrl && previewRequested && (
+              <iframe
+                className="reel-cover-embed"
+                title={`${PROFILE.fullName} showreel preview`}
+                src={visualEmbedUrl}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+            )}
+            {motion && !visualEmbedUrl && <Plot index={0} />}
+          </a>
+          {soundtrackEmbedUrl && (
+            <button
+              type="button"
+              className="reel-audio-toggle small"
+              aria-label={muted ? 'Unmute showreel music' : 'Mute showreel music'}
+              aria-pressed={!muted}
+              onClick={() => {
+                setMuted((value) => {
+                  const next = !value;
+                  if (!next) audioConfirmedRef.current = false;
+                  return next;
+                });
+              }}
+            >
+              {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              <span>{muted ? 'Sound off' : 'Sound on'}</span>
+            </button>
+          )}
+        </div>
       </div>
+      {soundtrackEmbedUrl && previewRequested && (
+        <iframe
+          onLoad={() => setPreviewLoaded(true)}
+          ref={iframeRef}
+          className="reel-soundtrack-host"
+          title={`${PROFILE.fullName} showreel soundtrack`}
+          src={soundtrackEmbedUrl}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+      )}
     </section>
   );
 }

@@ -58,7 +58,7 @@ export function Navbar({
         <button className="pill dark" onClick={onContact} aria-haspopup="dialog">
           Let’s talk{' '}
           <span className="talk-arrow">
-            <ArrowUpRight size={18} strokeWidth={2} />
+            <ArrowUpRight className="arrow-icon arrow-out" size={18} strokeWidth={2} />
           </span>
         </button>
         <button className="menu" onClick={onMenu} aria-label="Menu" aria-haspopup="dialog">

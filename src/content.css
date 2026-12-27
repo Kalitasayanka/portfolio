@@ -137,6 +137,21 @@ main {
   justify-content: center;
   padding-block: clamp(72px, 8svh, 120px);
 }
+.reel-frame {
+  position: relative;
+  width: 100%;
+}
+.reel-soundtrack-host {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 200px;
+  height: 112px;
+  opacity: 0.008;
+  border: 0;
+  pointer-events: none;
+  z-index: -5;
+}
 .reel-cover {
   display: block;
   position: relative;
@@ -298,6 +313,10 @@ main {
 }
 
 .project {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
   text-align: left;
   align-self: start;
   min-width: 0;
@@ -364,6 +383,8 @@ main {
 .live-preview-layer {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   pointer-events: none;
   background: #0d101c;
@@ -435,22 +456,25 @@ main {
 .project-name svg {
   height: 1em;
   width: 1em;
+  flex-shrink: 0;
   border: 1px solid #171c3229;
   padding: 0.18em;
   border-radius: 50%;
   stroke-width: 1.6;
   transition:
-    transform 0.65s var(--ease),
-    color 0.4s var(--ease),
-    background 0.4s var(--ease);
+    transform 0.42s var(--ease),
+    color 0.35s var(--ease),
+    background 0.35s var(--ease),
+    border-color 0.35s var(--ease);
 }
 .project:hover .project-name {
   color: var(--highlight);
 }
-.project:hover svg {
+.project:hover .project-name svg,
+.project:focus-visible .project-name svg {
   color: var(--paper);
   background: var(--accent);
-  transform: rotate(45deg);
+  border-color: var(--accent);
 }
 .notes-transcript {
   padding: clamp(84px, 8vw, 165px) var(--gutter);
@@ -503,6 +527,8 @@ main {
   height: 575svh;
 }
 footer {
+  position: relative;
+  z-index: 2;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -550,11 +576,13 @@ footer {
   transform: translateY(-2px);
 }
 .foot-cols {
-  margin: 6vw 0;
-  gap: 30px;
-  font-size: clamp(17px, 1.6vw, 36px);
-  letter-spacing: -0.04em;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  margin: clamp(48px, 6vw, 96px) 0;
+  gap: 36px;
+  font-size: clamp(17px, 1.5vw, 32px);
+  letter-spacing: -0.036em;
 }
 .foot-cols .small {
   color: var(--ink-muted);
@@ -590,28 +618,53 @@ footer {
   .story-text {
     grid-template-columns: 1fr;
     align-content: center;
-    gap: 28px;
+    gap: 24px;
+    min-height: auto;
+    padding-block: calc(var(--head) + var(--button) + 28px) 44px;
   }
   .story-text h2 {
-    font-size: clamp(44px, 12vw, 76px);
+    font-size: clamp(40px, 11.5vw, 68px);
+  }
+  .story-lead {
+    gap: 14px;
   }
   .story-body {
     padding-right: 0;
+    gap: 22px;
+  }
+  .story-copy p {
+    font-size: clamp(15px, 3.9vw, 20px);
+    line-height: 1.5;
+  }
+  .story-skills {
+    gap: 16px 20px;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 400px) {
   .story-skills {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 16px;
   }
 }
 @media (max-width: 700px) {
+  .work {
+    min-height: auto;
+    padding-top: calc(var(--head) + var(--button) + 28px);
+    padding-bottom: 56px;
+  }
+  .work-head {
+    gap: 16px;
+    margin-bottom: 28px;
+  }
   .projects {
     grid-template-columns: 1fr;
-    row-gap: 40px;
+    row-gap: 34px;
+  }
+  .artwork {
+    margin-bottom: 14px;
   }
   .project-name {
-    font-size: clamp(22px, 6.8vw, 34px);
+    font-size: clamp(22px, 6.6vw, 32px);
     gap: 12px;
   }
   .filters {
@@ -626,16 +679,18 @@ footer {
     padding: 0 0.95em;
   }
   .project .small {
-    margin-top: 14px;
+    margin-top: 8px;
     font-size: 11px;
     gap: 0.75em;
     flex-wrap: wrap;
   }
   .reel-cover-wrap {
-    margin-top: 44px;
+    min-height: 100svh;
+    margin-top: 0;
+    padding-block: calc(var(--head) + var(--button) + 20px) 48px;
   }
   .reel-cover {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 16 / 10;
     border-radius: 18px;
   }
   .reel-cover-embed {
@@ -646,28 +701,32 @@ footer {
     transform: none;
   }
   .reel-audio-toggle {
-    right: 10px;
-    bottom: 10px;
-    padding: 7px 11px;
+    right: 12px;
+    bottom: 12px;
+    padding: 7px 12px;
     font-size: 10px;
   }
   .story p {
     max-width: 100%;
   }
+  footer {
+    min-height: 100svh;
+    justify-content: space-between;
+    gap: 28px;
+    padding: calc(var(--head) + var(--button) + 44px) var(--gutter) 38px;
+  }
   .foot-head button {
-    font-size: clamp(38px, 11.5vw, 72px);
+    font-size: clamp(36px, 11vw, 64px);
+    gap: 10px;
   }
   .foot-cols {
-    margin: 44px 0;
-    flex-direction: column;
-    align-items: start;
-    gap: 24px;
+    grid-template-columns: 1fr;
+    margin: 20px 0;
+    gap: 20px;
+    font-size: 18px;
   }
   .socials {
     gap: 14px;
-  }
-  .work {
-    padding-bottom: 72px;
   }
 }
 .projects {

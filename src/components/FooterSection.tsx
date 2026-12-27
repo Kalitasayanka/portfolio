@@ -7,7 +7,7 @@ export function Socials() {
     <div className="socials">
       {PROFILE.socials.map((s) => (
         <a key={s.label} href={s.href} target="_blank" rel="noreferrer">
-          {s.label} <ArrowUpRight size={15} />
+          {s.label} <ArrowUpRight className="arrow-icon arrow-out" size={15} />
         </a>
       ))}
     </div>
@@ -18,10 +18,11 @@ export function FooterSection({ onContact }: { onContact: () => void }) {
     <footer id="contact">
       <div className="foot-head">
         <button onClick={onContact}>
-          <WaveText text="Get in touch" /> <ArrowUpRight strokeWidth={1.35} />
+          <WaveText text="Get in touch" />{' '}
+          <ArrowUpRight className="arrow-icon arrow-out" strokeWidth={1.35} />
         </button>
         <a href="#top" aria-label="Back to top" className="back">
-          <ArrowUp size={25} />
+          <ArrowUp className="arrow-icon arrow-up" size={25} />
         </a>
       </div>
       <div className="foot-cols">

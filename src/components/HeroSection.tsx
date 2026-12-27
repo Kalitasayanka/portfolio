@@ -74,7 +74,7 @@ export function HeroSection({ motion, ready, setReady, onExplore }: Props) {
           </span>
         )}
         <button className="small explore" onClick={onExplore}>
-          Explore my work <ArrowDown size={17} strokeWidth={1.7} />
+          Explore my work <ArrowDown className="arrow-icon arrow-down" size={17} strokeWidth={1.7} />
         </button>
       </div>
     </section>

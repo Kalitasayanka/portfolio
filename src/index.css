@@ -282,7 +282,7 @@ header > * {
   transform: rotate(90deg) scale(1.1);
 }
 .animated .controls .pill:hover .talk-arrow {
-  transform: scale(0.92);
+  transform: scale(1.04);
 }
 .hero {
   display: grid;

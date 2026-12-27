@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  X,
+} from 'lucide-react';
 import { PROFILE, type Project } from '../data/portfolio';
 import { Socials } from './FooterSection';
 import { VirtualSystemWindow } from './VirtualProjectRunner';
@@ -109,7 +118,7 @@ function ReelQueueModal({ urls }: { urls: string[] }) {
               aria-label="Previous reel"
               onClick={() => setIndex((i) => (i - 1 + count) % count)}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft className="arrow-icon arrow-left" size={18} />
             </button>
             <span className="reel-queue-count small">
               {String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
@@ -119,7 +128,7 @@ function ReelQueueModal({ urls }: { urls: string[] }) {
               aria-label="Next reel"
               onClick={() => setIndex((i) => (i + 1) % count)}
             >
-              <ChevronRight size={18} />
+              <ChevronRight className="arrow-icon arrow-right" size={18} />
             </button>
           </div>
           <div className="reel-steps" aria-hidden="true">
@@ -325,7 +334,11 @@ function Contact({ project }: { project?: Project }) {
         </label>
         <button className="pill small dark" type="submit" disabled={sending}>
           {sendState === 'sending' ? 'Sending…' : sendState === 'sent' ? 'Sent' : 'Send message'}{' '}
-          {sendState === 'sent' ? <Check size={17} /> : <ArrowUpRight size={17} />}
+          {sendState === 'sent' ? (
+            <Check size={17} />
+          ) : (
+            <ArrowUpRight className="arrow-icon arrow-out" size={17} />
+          )}
         </button>
         {sendState === 'sent' && (
           <div className="draft-ready" ref={feedback} role="status">
@@ -346,7 +359,7 @@ function Contact({ project }: { project?: Project }) {
             </p>
             <div className="case-links">
               <a className="pill small" href={draft.mailto}>
-                Open email app <ArrowUpRight size={16} />
+                Open email app <ArrowUpRight className="arrow-icon arrow-out" size={16} />
               </a>
               <button
                 type="button"
@@ -411,16 +424,16 @@ function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
         <div className="case-links">
           {p.playUrl && (
             <a className="pill dark small" href={p.playUrl} target="_blank" rel="noreferrer">
-              Visit site <ArrowUpRight size={16} />
+              Visit site <ArrowUpRight className="arrow-icon arrow-out" size={16} />
             </a>
           )}
           {p.repoUrl && (
             <a className="pill dark small" href={p.repoUrl} target="_blank" rel="noreferrer">
-              View code <ArrowUpRight size={16} />
+              View code <ArrowUpRight className="arrow-icon arrow-out" size={16} />
             </a>
           )}
           <button className="pill dark small" onClick={onContact}>
-            Ask about this project <ArrowUpRight size={16} />
+            Ask about this project <ArrowUpRight className="arrow-icon arrow-out" size={16} />
           </button>
         </div>
       </div>
@@ -470,14 +483,16 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
           <>
             <h2 className="menu-title">Menu</h2>
             <nav aria-label="Portfolio">
-              {[
-                ['Home', 'top'],
-                ['About me', 'story'],
-                ...(reelUrls.length ? [['Showreel', 'reel']] : []),
-                ['Featured work', 'work'],
-                [journey ? '3D journey' : 'Game development', 'journey'],
-                ['Let’s talk', 'contact'],
-              ].map(([label, id], i) => (
+              {(
+                [
+                  ['Home', 'top', 'up'],
+                  ['About me', 'story', 'down'],
+                  ...(reelUrls.length ? ([['Showreel', 'reel', 'out']] as const) : []),
+                  ['Featured work', 'work', 'down'],
+                  [journey ? '3D journey' : 'Game development', 'journey', 'down'],
+                  ['Let’s talk', 'contact', 'out'],
+                ] as const
+              ).map(([label, id, dir], i) => (
                 <button
                   key={id}
                   onClick={() => {
@@ -489,7 +504,9 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
                     0{i + 1}
                   </span>
                   {label}
-                  <ArrowUpRight />
+                  {dir === 'up' && <ArrowUp className="arrow-icon arrow-up" />}
+                  {dir === 'down' && <ArrowDown className="arrow-icon arrow-down" />}
+                  {dir === 'out' && <ArrowUpRight className="arrow-icon arrow-out" />}
                 </button>
               ))}
             </nav>

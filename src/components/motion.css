@@ -104,18 +104,76 @@
 .animated .pill svg,
 .foot-head svg,
 nav svg,
-.explore svg {
-  transition: transform 0.65s var(--ease);
+.explore svg,
+.arrow-icon {
+  transition: transform 0.42s var(--ease);
+  will-change: transform;
 }
-.animated .pill:hover svg,
-nav button:hover svg {
-  transform: rotate(45deg);
+
+@keyframes arrow-cue-up {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
 }
-.animated .explore:hover svg {
-  transform: translateY(2px);
+@keyframes arrow-cue-down {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 3px, 0); }
 }
-.foot-head button:hover svg {
-  transform: translate(5%, -5%);
+@keyframes arrow-cue-out {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2.2px, -2.2px, 0); }
+}
+@keyframes arrow-cue-left {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-2.5px, 0, 0); }
+}
+@keyframes arrow-cue-right {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2.5px, 0, 0); }
+}
+
+.animated .arrow-icon.arrow-up {
+  animation: arrow-cue-up 2.5s var(--ease) infinite;
+}
+.animated .arrow-icon.arrow-down {
+  animation: arrow-cue-down 2.5s var(--ease) infinite;
+}
+.animated .arrow-icon.arrow-out {
+  animation: arrow-cue-out 2.7s var(--ease) infinite;
+}
+.animated .arrow-icon.arrow-left {
+  animation: arrow-cue-left 2.4s var(--ease) infinite;
+}
+.animated .arrow-icon.arrow-right {
+  animation: arrow-cue-right 2.4s var(--ease) infinite;
+}
+
+.animated :is(a, button):is(:hover, :focus-visible) > .arrow-icon.arrow-up,
+.animated :is(a, button):is(:hover, :focus-visible) * > .arrow-icon.arrow-up {
+  animation: none;
+  transform: translate3d(0, -5px, 0);
+}
+.animated :is(a, button):is(:hover, :focus-visible) > .arrow-icon.arrow-down,
+.animated :is(a, button):is(:hover, :focus-visible) * > .arrow-icon.arrow-down {
+  animation: none;
+  transform: translate3d(0, 5px, 0);
+}
+.animated :is(a, button):is(:hover, :focus-visible) > .arrow-icon.arrow-out,
+.animated :is(a, button):is(:hover, :focus-visible) * > .arrow-icon.arrow-out {
+  animation: none;
+  transform: translate3d(4px, -4px, 0) scale(1.06);
+}
+.animated :is(a, button):is(:hover, :focus-visible) > .arrow-icon.arrow-left {
+  animation: none;
+  transform: translate3d(-4px, 0, 0);
+}
+.animated :is(a, button):is(:hover, :focus-visible) > .arrow-icon.arrow-right {
+  animation: none;
+  transform: translate3d(4px, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animated .arrow-icon {
+    animation: none !important;
+  }
 }
 .animated :is(.story-text, .work-head, .bridge, .foot-head) .wave-text {
   padding: 0.075em 0.075em 0.2em;
@@ -366,8 +424,11 @@ nav button:hover svg {
 }
 @media (max-width: 700px) {
   .bridge {
-    align-items: center;
-    padding-top: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 28px;
+    padding-block: calc(var(--head) + var(--button) + 32px) 48px;
     min-height: 100svh;
   }
 }
@@ -377,12 +438,16 @@ nav button:hover svg {
 }
 @media (max-width: 700px) {
   .orbit-plot {
-    width: 53vw;
-    left: 32%;
-    top: 63%;
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    align-self: center;
+    width: clamp(190px, 56vw, 270px);
+    margin-top: 8px;
   }
   .bridge h2 {
-    font-size: 14.5vw;
+    font-size: clamp(42px, 13.5vw, 68px);
   }
   .animated .reel-cover {
     border-radius: 15px;

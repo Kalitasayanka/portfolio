@@ -15,7 +15,7 @@ function LiveWebsiteFrame({ url, title }: { url: string; title: string }) {
     const el = wrapRef.current;
     if (!el) return;
     const update = () => {
-      const w = el.clientWidth || 560;
+      const w = el.getBoundingClientRect().width || el.clientWidth || 560;
       setScale(w / 1280);
     };
     const ro = new ResizeObserver(update);
@@ -134,7 +134,7 @@ export function FeaturedWorkSection({
               target="_blank"
               rel="noreferrer"
             >
-              Open GitHub <ArrowUpRight size={16} />
+              Open GitHub <ArrowUpRight className="arrow-icon arrow-out" size={16} />
             </a>
           </div>
         </div>
@@ -169,7 +169,7 @@ export function FeaturedWorkSection({
                 {p.tags.join('  ·  ')}
               </span>
               <span className="project-name">
-                <WaveText text={p.title} /> <ArrowUpRight />
+                <WaveText text={p.title} /> <ArrowUpRight className="arrow-icon arrow-out" />
               </span>
             </button>
           );

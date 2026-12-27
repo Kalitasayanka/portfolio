@@ -255,7 +255,7 @@ export function VirtualSystemWindow({
             target="_blank"
             rel="noreferrer"
           >
-            Open <ArrowUpRight size={13} />
+            Open <ArrowUpRight className="arrow-icon arrow-out" size={13} />
           </a>
         )}
       </div>
