@@ -98,7 +98,7 @@ function getExt(path: string): string {
 }
 
 function storageKey(owner: string, repo: string) {
-  return `vm_repo_v5_${owner}_${repo}`.toLowerCase();
+  return `vm_repo_v6_${owner}_${repo}`.toLowerCase();
 }
 
 function readStoredSession(owner: string, repo: string): VirtualRepoSession | null {
@@ -282,9 +282,9 @@ function buildImportMapForPackages(packages: Set<string>, pkg: RepoPackage | nul
     'framer-motion': 'https://esm.sh/framer-motion@11.15.0?bundle&external=react,react-dom',
     'lucide-react': 'https://esm.sh/lucide-react@1.8.0?bundle&external=react',
     'react-router-dom': 'https://esm.sh/react-router-dom@7.1.5?bundle&external=react,react-dom',
-    three: 'https://esm.sh/three@0.172.0?bundle',
-    '@react-three/fiber': 'https://esm.sh/@react-three/fiber@9.1.0?bundle&external=react,react-dom,three',
-    '@react-three/drei': 'https://esm.sh/@react-three/drei@10.0.4?bundle&external=react,react-dom,three,@react-three/fiber',
+    three: 'https://esm.sh/three@0.184.0?bundle',
+    '@react-three/fiber': 'https://esm.sh/@react-three/fiber@9.6.0?bundle&external=react,react-dom,three',
+    '@react-three/drei': 'https://esm.sh/@react-three/drei@10.7.7?bundle&external=react,react-dom,three,@react-three/fiber',
     gsap: 'https://esm.sh/gsap@3.12.7?bundle',
     lenis: 'https://esm.sh/lenis@1.2.3?bundle',
     recharts: 'https://esm.sh/recharts@2.15.1?bundle&external=react,react-dom',

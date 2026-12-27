@@ -68,6 +68,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     let w = 16,
       h = 7;
 
+    let isMobileViewport =
+      window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = canvas;
       if (!width || !height) return;
@@ -122,11 +124,11 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
 
       camera.fov = T.MathUtils.radToDeg(2 * Math.atan(h / 48));
       camera.updateProjectionMatrix();
-      const isMobile =
+      isMobileViewport =
         window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
       renderer.setPixelRatio(
-        isMobile
-          ? Math.min(devicePixelRatio, 1.05, Math.sqrt(900000 / (width * height)))
+        isMobileViewport
+          ? Math.min(devicePixelRatio, 1.05, Math.sqrt(850000 / (width * height)))
           : Math.min(devicePixelRatio, 1.65, Math.sqrt(2600000 / (width * height))),
       );
       renderer.setSize(width, height, false);
@@ -406,11 +408,10 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         );
       }
 
-      // Strict 8-pass isotropic 3D sphere collision solver + velocity bounce + frustum walls.
-      // Guarantees zero interpenetration at every tilt, spin, hover, hold, or scatter frame.
+      // Fast multi-pass isotropic 3D sphere collision solver + velocity bounce + frustum walls.
       const boundX = w * 0.49;
       const boundY = h * 0.47;
-      const collisionPasses = window.innerWidth <= 820 ? 4 : 8;
+      const collisionPasses = isMobileViewport ? 2 : 5;
       for (let pass = 0; pass < collisionPasses; pass++) {
         for (let i = 0; i < pieces.length; i++) {
           const a = pieces[i];
@@ -564,12 +565,9 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     });
     visibility.observe(canvas);
     const dialog = new MutationObserver(resume);
-    dialog.observe(document.body, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['open'],
-      childList: true,
-    });
+    document.querySelectorAll('dialog').forEach((d) =>
+      dialog.observe(d, { attributes: true, attributeFilter: ['open'] }),
+    );
     document.addEventListener('visibilitychange', resume);
     function lost(e: Event) {
       e.preventDefault();

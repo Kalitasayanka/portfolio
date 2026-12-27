@@ -60,6 +60,42 @@
   z-index: 2;
   color: var(--accent);
 }
+.build-trace {
+  grid-area: 2/1;
+  justify-self: start;
+  align-self: start;
+  margin: clamp(14px, 1.5vw, 22px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font: 500 9.5px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: rgba(215, 226, 255, 0.72);
+  background: rgba(12, 16, 30, 0.42);
+  border: 1px solid rgba(116, 146, 255, 0.24);
+  pointer-events: none;
+  z-index: 2;
+  animation: link-in 0.8s 0.25s var(--ease) both;
+}
+.build-trace i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6c8eff;
+  box-shadow: 0 0 8px rgba(108, 142, 255, 0.9);
+  transition: background 0.45s var(--ease), box-shadow 0.45s var(--ease);
+}
+.build-trace.ready i {
+  background: #46f0b4;
+  box-shadow: 0 0 9px rgba(70, 240, 180, 0.95);
+}
+@media (max-width: 680px) {
+  .build-trace {
+    display: none;
+  }
+}
 .hud-orbit-spin {
   transform-origin: 0px 0px;
   animation: hud-spin 22s linear infinite;
@@ -149,6 +185,59 @@ nav button:hover svg {
 }
 .animated .project:hover {
   transition-delay: 0ms;
+}
+/* Real-time architectural blueprint construction sweep on entering cards */
+.animated .project .artwork::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    linear-gradient(90deg, transparent 0%, rgba(120, 152, 255, 0.42) 50%, transparent 100%),
+    linear-gradient(to right, rgba(120, 152, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(120, 152, 255, 0.08) 1px, transparent 1px);
+  background-size: 42% 100%, 28px 28px, 28px 28px;
+  background-repeat: no-repeat, repeat, repeat;
+  transform: translateX(-115%);
+}
+.animated .project.revealed .artwork::before {
+  animation: blueprint-sweep 1.2s var(--card-stagger, 0ms) var(--ease) both;
+}
+@keyframes blueprint-sweep {
+  0% {
+    opacity: 0.95;
+    transform: translateX(-105%);
+  }
+  70% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(135%);
+  }
+}
+/* Staggered construction cadence for section body blocks and footer columns */
+.animated .story-text > div > *,
+.animated .foot-cols > div {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.75s var(--ease),
+    transform 0.95s var(--ease);
+}
+.animated .story-text > div.revealed > *,
+.animated .foot-cols.revealed > div {
+  opacity: 1;
+  transform: none;
+}
+.animated .story-text > div.revealed > *:nth-child(2),
+.animated .foot-cols.revealed > div:nth-child(2) {
+  transition-delay: 0.1s;
+}
+.animated .foot-cols.revealed > div:nth-child(3) {
+  transition-delay: 0.2s;
 }
 .animated :is(.story-text h2, .work-head h2, .bridge h2) {
   position: relative;

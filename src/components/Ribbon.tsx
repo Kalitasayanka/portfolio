@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 interface ClickRing {
   x: number;
@@ -25,7 +25,12 @@ const CHAPTERS = [
 export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
+  const kickRef = useRef<(() => void) | null>(null);
   pausedRef.current = paused;
+
+  useEffect(() => {
+    if (!paused && motion) kickRef.current?.();
+  }, [paused, motion]);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -38,6 +43,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
     let h = 0;
     let dpr = 1;
     let frame = 0;
+    let timer = 0;
     let last = performance.now();
     let t = 0;
 
@@ -429,12 +435,39 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
 
       ctx.restore();
 
-      if (motion && !pausedRef.current) queue();
+      if (motion && !pausedRef.current && !document.hidden) {
+        const scrollSettled = Math.abs(rawY - smoothY) < 0.45;
+        const activeInteraction =
+          presence > 0.02 || targetPresence > 0 || moveEnergy > 0.02 || rings.length > 0;
+        if (visibility <= 0.005 && rings.length === 0 && scrollSettled) {
+          // Off-stage (Hero top or deep 3D Journey): rest at 0% CPU until scroll or pointer activity.
+          return;
+        }
+        if (isMobile && scrollSettled && !activeInteraction) {
+          // Gentle ~20fps ambient drift on idle mobile screens instead of burning 60fps full-viewport gradients.
+          if (!timer) {
+            timer = window.setTimeout(() => {
+              timer = 0;
+              queue();
+            }, 52);
+          }
+          return;
+        }
+        queue();
+      }
     };
 
     const queue = () => {
-      if (!frame && motion && !document.hidden) frame = requestAnimationFrame(draw);
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+      if (!frame && motion && !document.hidden) {
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
+      }
     };
+    kickRef.current = queue;
 
     const onMove = (e: PointerEvent) => {
       if (!e.isPrimary) return;
@@ -445,6 +478,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
       px = e.clientX;
       py = e.clientY;
       targetPresence = 1;
+      queue();
     };
 
     const onDown = (e: PointerEvent) => {
@@ -462,6 +496,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
       }
       rings.push({ x: e.clientX, y: e.clientY + smoothY, r: 8, life: 1 });
       if (rings.length > 3) rings.shift();
+      queue();
     };
 
     const onLeave = () => {
@@ -471,24 +506,15 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
     const ro = new ResizeObserver(() => {
       measure();
       if (!motion) draw(performance.now());
+      else queue();
     });
     ro.observe(document.body);
     ro.observe(canvas);
     const hero = document.querySelector('.screen-back');
     if (hero) ro.observe(hero);
 
-    const panels = new MutationObserver(() => {
-      if (!pausedRef.current && motion) queue();
-    });
-
     measure();
     if (motion) {
-      panels.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['open'],
-        subtree: true,
-        childList: true,
-      });
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerdown', onDown, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
@@ -500,8 +526,9 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
     }
 
     return () => {
+      kickRef.current = null;
+      if (timer) window.clearTimeout(timer);
       cancelAnimationFrame(frame);
-      panels.disconnect();
       ro.disconnect();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);

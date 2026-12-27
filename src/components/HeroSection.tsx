@@ -30,6 +30,10 @@ export function HeroSection({ motion, ready, setReady, onExplore }: Props) {
           <svg className="frame-sketch" aria-hidden="true">
             <rect width="100%" height="100%" pathLength="1" fill="none" />
           </svg>
+          <span className={ready ? 'build-trace ready small' : 'build-trace small'} aria-hidden="true">
+            <i />
+            <span>{ready ? 'SYS // 3D STAGE LIVE' : 'SYS // COMPILING'}</span>
+          </span>
           <svg className="hud-orbit" width="68" height="68" viewBox="-48 -48 96 96" aria-hidden="true">
             <g className="hud-orbit-spin">
               <circle r="34" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" opacity="0.34" />

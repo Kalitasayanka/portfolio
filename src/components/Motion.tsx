@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Plot } from './Plot';
-import { installLens } from './imageLens';
 import './motion.css';
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -135,6 +134,5 @@ function trackSections() {
 
 export function Motion({ journey }: { journey: boolean }) {
   useEffect(trackSections, [journey]);
-  useEffect(() => installLens(), []);
   return null;
 }

@@ -244,7 +244,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     });
     renderer.setPixelRatio(
       isMobile
-        ? Math.min(window.devicePixelRatio, 1.65, Math.sqrt(880000 / Math.max(1, w0 * h0)))
+        ? Math.min(window.devicePixelRatio, 1.35, Math.sqrt(720000 / Math.max(1, w0 * h0)))
         : Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1550000 / Math.max(1, w0 * h0))),
     );
     renderer.setSize(w0, h0, false);
@@ -347,26 +347,53 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     }
     scene.add(shardField);
 
-    // Stage 3: Live GPU Vertex-Wave Mathematical Surface (wireframe + glowing vertices)
-    const waveSegs = isMobile ? 18 : 50;
+    // Stage 3: Live GPU Vertex-Wave Mathematical Surface (100% GPU vertex shader — zero CPU loop)
+    const waveSegs = isMobile ? 22 : 48;
     const waveGeo = new THREE.PlaneGeometry(46, 46, waveSegs, waveSegs);
     waveGeo.rotateX(-Math.PI / 2);
-    const waveBaseY = new Float32Array(waveGeo.attributes.position.count);
-    const waveMat = new THREE.MeshBasicMaterial({
-      color: 0x3b8eff,
+    const waveUniforms = {
+      uTime: { value: 0 },
+      uWaveW: { value: 0 },
+    };
+    const waveVert = /* glsl */ `
+      uniform float uTime;
+      uniform float uWaveW;
+      void main() {
+        vec3 p = position;
+        float dist = length(p.xz);
+        float ripple = sin(dist * 0.52 - uTime * 2.2) * exp(-dist * 0.05) * 1.45;
+        float swell = cos(p.x * 0.22 + uTime * 0.9) * sin(p.z * 0.22 - uTime * 0.7) * 0.52;
+        p.y += (ripple + swell) * uWaveW;
+        gl_PointSize = 2.6;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `;
+    const waveMat = new THREE.ShaderMaterial({
+      uniforms: {
+        ...waveUniforms,
+        uColor: { value: new THREE.Color(0x3b8eff) },
+        uOpacity: { value: 0 },
+      },
+      vertexShader: waveVert,
+      fragmentShader: `uniform vec3 uColor; uniform float uOpacity; void main() { gl_FragColor = vec4(uColor, uOpacity); }`,
       wireframe: true,
       transparent: true,
-      opacity: 0,
+      depthWrite: false,
     });
     const waveMesh = new THREE.Mesh(waveGeo, waveMat);
     waveMesh.position.set(0, -3.55, -2);
     scene.add(waveMesh);
 
-    const wavePointsMat = new THREE.PointsMaterial({
-      color: 0x7ef6ff,
-      size: 0.085,
+    const wavePointsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        ...waveUniforms,
+        uColor: { value: new THREE.Color(0x7ef6ff) },
+        uOpacity: { value: 0 },
+      },
+      vertexShader: waveVert,
+      fragmentShader: `uniform vec3 uColor; uniform float uOpacity; void main() { gl_FragColor = vec4(uColor, uOpacity); }`,
       transparent: true,
-      opacity: 0,
+      depthWrite: false,
     });
     const wavePoints = new THREE.Points(waveGeo, wavePointsMat);
     wavePoints.position.copy(waveMesh.position);
@@ -391,7 +418,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     scene.add(pulseGroup);
 
     // Ambient crisp starfield
-    const starCount = isMobile ? 850 : 1550;
+    const starCount = isMobile ? 550 : 1200;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       starPos[i * 3] = (random() - 0.5) * 44;
@@ -430,7 +457,13 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       const rise = Math.max(0, rect.top);
       // Wait until the 3D section enters cleanly below "From code to orbit." before unfolding.
       targetArrival = 1 - Math.min(1, rise / (h * 0.68));
-      inView = rect.top < h * 0.92 && rect.bottom > -140;
+      const nextInView = rect.top < h * 0.92 && rect.bottom > -140;
+      if (nextInView && !inView) {
+        inView = true;
+        resumeTick();
+      } else {
+        inView = nextInView;
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -467,18 +500,24 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const dummy = new THREE.Object3D();
     let rafId = 0;
     let t = 0;
-    let frameIdx = 0;
     let previous = performance.now();
 
+    function resumeTick() {
+      if (!rafId && inView && !document.hidden && !document.querySelector('dialog[open]')) {
+        previous = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
     const tick = () => {
+      rafId = 0;
+      if (!inView || document.hidden || document.querySelector('dialog[open]')) return;
       rafId = requestAnimationFrame(tick);
-      if (!inView || document.querySelector('dialog[open]')) return;
 
       const now = performance.now();
       const dt = Math.min(0.085, (now - previous) / 1000);
       previous = now;
       t += dt;
-      frameIdx += 1;
 
       currentP += (targetP - currentP) * (1 - Math.exp(-dt * 5.2));
       arrival += (targetArrival - arrival) * (1 - Math.exp(-dt * 5.4));
@@ -657,24 +696,13 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
         shardField.instanceMatrix.needsUpdate = true;
       }
 
-      // Live mathematical vertex-wave heightfield (GPU shader feel)
+      // Live mathematical vertex-wave heightfield computed on GPU
       waveMesh.visible = wavePoints.visible = waveW > 0.015;
-      waveMat.opacity = waveW * 0.28;
-      wavePointsMat.opacity = waveW * 0.72;
-      if (waveMesh.visible && (!isMobile || frameIdx % 2 === 0)) {
-        const pos = waveGeo.attributes.position as THREE.BufferAttribute;
-        const arr = pos.array as Float32Array;
-        const count = pos.count;
-        for (let i = 0; i < count; i++) {
-          const ix = i * 3;
-          const vx = arr[ix];
-          const vz = arr[ix + 2];
-          const dist = Math.hypot(vx, vz);
-          const ripple = Math.sin(dist * 0.52 - t * 2.2) * Math.exp(-dist * 0.05) * 1.45;
-          const swell = Math.cos(vx * 0.22 + t * 0.9) * Math.sin(vz * 0.22 - t * 0.7) * 0.52;
-          arr[ix + 1] = waveBaseY[i] + (ripple + swell) * waveW;
-        }
-        pos.needsUpdate = true;
+      waveMat.uniforms.uOpacity.value = waveW * 0.28;
+      wavePointsMat.uniforms.uOpacity.value = waveW * 0.72;
+      if (waveMesh.visible) {
+        waveUniforms.uTime.value = t;
+        waveUniforms.uWaveW.value = waveW;
         waveMesh.rotation.y = wavePoints.rotation.y = currentP * 0.45 + smoothPtr.x * 0.08;
       }
 
@@ -711,9 +739,11 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       }
     };
 
-    rafId = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', resumeTick);
+    resumeTick();
 
     return () => {
+      document.removeEventListener('visibilitychange', resumeTick);
       layout.disconnect();
       cancelAnimationFrame(rafId);
       canvas.removeEventListener('webglcontextlost', lost);
