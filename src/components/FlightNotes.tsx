@@ -3,33 +3,27 @@ import { phase } from '../utils/seed';
 
 const notes = [
   {
-    label: 'Launch',
-    title: ['Built for players.', 'Tuned for 60 FPS.'],
-    body: 'I aim to fit everything into 16.7 milliseconds, from reading a player’s input to drawing the next frame.',
+    label: 'Interactive 3D Core',
+    title: ['Built for players.', 'Engineered for', '60 FPS.'],
+    body: 'Every prism facet, gimbal, and vertex wave is synthesized live in WebGL — pairing math from my studies at IIT Madras with real-time game craft.',
     start: 0,
     end: 0.175,
   },
   {
-    label: 'Game systems',
-    title: ['Inside the', 'machine.'],
-    body: 'I build systems that move independently. Watch how each ring turns on its own axis as you scroll through the tunnel.',
+    label: 'Deconstructed',
+    title: ['REAL-TIME', 'ARCHITECTURE'],
+    body: '',
     start: 0.175,
     end: 0.4,
   },
   {
-    label: 'Procedural motion',
-    title: ['A world from', 'a wave.'],
-    body: 'The grid starts flat. Two waves lift its points at different speeds, turning a few lines of math into a moving landscape.',
+    label: 'GPU Vertex Wave',
+    title: ['MATH TURNED', 'INTO MOTION'],
+    body: '',
     start: 0.4,
     end: 0.63,
   },
-  {
-    label: 'Game feel',
-    title: ['The last', 'little details.'],
-    body: 'A camera that eases into a turn. A flash that lands on impact. These are the details I tune until a game feels right in your hands.',
-    start: 0.63,
-    end: 0.85,
-  },
+  { label: 'Ship Ready', title: ['PLAY. BUILD.'], body: '', start: 0.63, end: 0.85 },
 ];
 
 export function NotesTranscript() {
@@ -51,11 +45,7 @@ export function NotesTranscript() {
           <article key={label}>
             <span className="small">{label}</span>
             <h3>{title.join(' ')}</h3>
-            <p>
-              {label === 'Game systems'
-                ? 'I build systems that I can test independently, from the movement of a character to the camera following it.'
-                : body}
-            </p>
+            {body && <p>{body}</p>}
           </article>
         ))}
       </div>
