@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Code2, Copy, Check, Play, RotateCw, Terminal } from 'lucide-react';
+import { ArrowUpRight, Code2, Copy, Check, Maximize2, Minimize2, Play, RotateCw, Terminal } from 'lucide-react';
 import type { Project } from '../data/portfolio';
 import {
   fetchRepoFileContent,
@@ -33,7 +33,7 @@ export function VirtualCardPreview({ project }: { project: Project }) {
     const el = wrapRef.current;
     if (!el) return;
     const update = () => {
-      const w = el.clientWidth;
+      const w = el.getBoundingClientRect().width || el.clientWidth;
       if (w > 0) setScale(w / 1280);
     };
     update();
@@ -65,14 +65,13 @@ export function VirtualCardPreview({ project }: { project: Project }) {
         <iframe
           title={`${project.title} virtual sandbox`}
           srcDoc={session.srcDoc}
-          loading="lazy"
           tabIndex={-1}
           aria-hidden="true"
-          sandbox="allow-scripts allow-forms"
+          sandbox="allow-scripts allow-forms allow-modals"
           referrerPolicy="no-referrer"
           style={{
             width: 1280,
-            height: 800,
+            height: 740,
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
             opacity: 1,
@@ -131,6 +130,7 @@ export function VirtualSystemWindow({
   const [session, setSession] = useState<VirtualRepoSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [runKey, setRunKey] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [selectedPath, setSelectedPath] = useState('');
   const [fileCode, setFileCode] = useState('');
   const [fileLoading, setFileLoading] = useState(false);
@@ -196,7 +196,7 @@ export function VirtualSystemWindow({
     mode === 'live' && hasDeployedUrl ? initialPlayUrl! : project.repoUrl || initialPlayUrl;
 
   return (
-    <div className="case-browser case-vm">
+    <div className={expanded ? 'case-browser case-vm expanded' : 'case-browser case-vm'}>
       <div className="case-browser-bar">
         <span className="case-browser-dots" aria-hidden="true">
           <i />
@@ -248,6 +248,16 @@ export function VirtualSystemWindow({
           <RotateCw size={12} />
         </button>
 
+        <button
+          type="button"
+          className="vm-icon-btn"
+          aria-label={expanded ? 'Restore window size' : 'Expand virtual window'}
+          title={expanded ? 'Restore window size' : 'Expand virtual window'}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+        </button>
+
         {externalHref && (
           <a
             className="case-browser-open small"
@@ -280,7 +290,7 @@ export function VirtualSystemWindow({
             key={`vm-${runKey}`}
             title={`${project.title} virtual sandbox`}
             srcDoc={session.srcDoc}
-            sandbox="allow-scripts allow-forms"
+            sandbox="allow-scripts allow-forms allow-modals"
             referrerPolicy="no-referrer"
           />
         ) : (

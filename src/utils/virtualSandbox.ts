@@ -98,7 +98,7 @@ function getExt(path: string): string {
 }
 
 function storageKey(owner: string, repo: string) {
-  return `vm_repo_v6_${owner}_${repo}`.toLowerCase();
+  return `vm_repo_v8_${owner}_${repo}`.toLowerCase();
 }
 
 function readStoredSession(owner: string, repo: string): VirtualRepoSession | null {
@@ -264,6 +264,21 @@ function buildRuntimeShimHtml(
         }
       }
     },true);
+    var imgProto=window.HTMLImageElement&&window.HTMLImageElement.prototype;
+    var srcDesc=imgProto&&Object.getOwnPropertyDescriptor(imgProto,'src');
+    if(srcDesc&&srcDesc.set){
+      Object.defineProperty(imgProto,'src',{
+        configurable:true,
+        enumerable:srcDesc.enumerable,
+        get:srcDesc.get,
+        set:function(v){
+          if(typeof v==='string'&&v.startsWith('/')&&!v.startsWith('//')){
+            v=rawPublic+v.slice(1);
+          }
+          return srcDesc.set.call(this,v);
+        }
+      });
+    }
   })();
   </script>`;
   return shim;
@@ -301,6 +316,14 @@ function buildImportMapForPackages(packages: Set<string>, pkg: RepoPackage | nul
     const basePkg = spec.startsWith('@')
       ? spec.split('/').slice(0, 2).join('/')
       : spec.split('/')[0];
+    if (basePkg === 'three' && spec.startsWith('three/')) {
+      const subPath = spec.slice('three/'.length).replace(/^addons\//, 'examples/jsm/');
+      const rawThree = deps['three'];
+      const threeVer = rawThree && /^\^?\d+\.\d+/.test(rawThree) ? `@${rawThree.replace(/^[^\d]*/, '')}` : '@0.184.0';
+      imports['three'] = `https://esm.sh/three${threeVer}`;
+      imports[spec] = `https://esm.sh/three${threeVer}/${subPath}?external=three`;
+      continue;
+    }
     if (KNOWN[basePkg] && spec.startsWith(basePkg + '/')) {
       const sub = spec.slice(basePkg.length);
       const url = KNOWN[basePkg];
@@ -320,10 +343,26 @@ function buildImportMapForPackages(packages: Set<string>, pkg: RepoPackage | nul
   return imports;
 }
 
-function rewriteCssUrls(css: string, owner: string, repo: string, branch: string, cssPath: string): string {
+function rewriteCssUrls(
+  css: string,
+  owner: string,
+  repo: string,
+  branch: string,
+  cssPath: string,
+  pkg?: RepoPackage | null,
+): string {
   const slash = cssPath.lastIndexOf('/');
   const dir = slash >= 0 ? cssPath.slice(0, slash + 1) : '';
-  return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (full, q, ref) => {
+  const deps = { ...(pkg?.dependencies || {}), ...(pkg?.devDependencies || {}) };
+  let out = css.replace(/@import\s+(['"])([^'"]+)\1\s*;/gi, (full, _q, spec) => {
+    if (/^(https?:|data:|blob:|\.|\/)/i.test(spec)) return full;
+    const basePkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
+    const rawVer = deps[basePkg];
+    const ver = rawVer && /^\^?\d+\.\d+/.test(rawVer) ? `@${rawVer.replace(/^[^\d]*/, '')}` : '';
+    const subPath = spec.length > basePkg.length ? spec.slice(basePkg.length) : '/index.css';
+    return `@import url("https://cdn.jsdelivr.net/npm/${basePkg}${ver}${subPath}");`;
+  });
+  out = out.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (full, q, ref) => {
     if (!ref || /^(https?:|data:|blob:|#)/i.test(ref)) return full;
     if (ref.startsWith('/')) {
       return `url(${q}${rawGitHubUrl(owner, repo, branch, `public/${ref.slice(1)}`)}${q})`;
@@ -331,6 +370,7 @@ function rewriteCssUrls(css: string, owner: string, repo: string, branch: string
     const resolved = resolveRelativePath(dir, ref);
     return resolved ? `url(${q}${rawGitHubUrl(owner, repo, branch, resolved)}${q})` : full;
   });
+  return out;
 }
 
 async function resolveModuleFile(
@@ -424,7 +464,7 @@ async function bundleViteApp(
         rawSources.set(modPath, code);
 
         if (ext === 'css') {
-          cssParts.push(rewriteCssUrls(code, owner, repo, branch, modPath));
+          cssParts.push(rewriteCssUrls(code, owner, repo, branch, modPath, pkg));
           return;
         }
 
@@ -464,6 +504,7 @@ async function bundleViteApp(
         let depCounter = 0;
 
         // First strip CSS side-effect imports cleanly while capturing package/local CSS
+        const pkgDeps = { ...(pkg?.dependencies || {}), ...(pkg?.devDependencies || {}) };
         transpiled = transpiled.replace(
           /^\s*import\s+(['"])([^'"]+\.css(?:\?[^'"]*)?)\1\s*;?\s*$/gm,
           (_line, _q, cssSpec) => {
@@ -472,7 +513,13 @@ async function bundleViteApp(
               const target = resolveRelativePath(modDir, cleanSpec);
               if (target && !visited.has(target)) queue.push(target);
             } else {
-              externalCss.add(`https://cdn.jsdelivr.net/npm/${cleanSpec}`);
+              const bp = cleanSpec.startsWith('@')
+                ? cleanSpec.split('/').slice(0, 2).join('/')
+                : cleanSpec.split('/')[0];
+              const rv = pkgDeps[bp];
+              const ver = rv && /^\^?\d+\.\d+/.test(rv) ? `@${rv.replace(/^[^\d]*/, '')}` : '';
+              const sp = cleanSpec.slice(bp.length);
+              externalCss.add(`https://cdn.jsdelivr.net/npm/${bp}${ver}${sp}`);
             }
             return '';
           },
@@ -530,10 +577,14 @@ async function bundleViteApp(
           );
         }
 
-        // Fix static string paths like "/tiffin-box.png" pointing to root on srcdoc
+        // Fix root-relative asset strings like "/work.webp" pointing to root on srcdoc
         transpiled = transpiled.replace(
           /(['"])\/([a-z0-9_.-]+\.(?:png|jpg|jpeg|webp|gif|svg|mp3|wav))\1/gi,
-          (_m, q, fname) => `${q}${rawGitHubUrl(owner, repo, branch, `public/${fname}`)}${q}`,
+          (_m, q, fname) => {
+            const assetPath =
+              fileSet.has(`public/${fname}`) || !fileSet.has(fname) ? `public/${fname}` : fname;
+            return `${q}${rawGitHubUrl(owner, repo, branch, assetPath)}${q}`;
+          },
         );
 
         moduleMap.set(`vm/${modPath}`, transpiled);
@@ -548,10 +599,41 @@ async function bundleViteApp(
     pkgImports[vmKey] = toJsDataUrl(jsCode);
   }
 
-  // Strip Vite's original unbuilt entry script and local CSS links cleanly
+  // Strip Vite's original unbuilt entry script tags
   let html = indexHtml.replace(
     /<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>/gi,
     '',
+  );
+
+  // Inline local <link rel="stylesheet" href="/style.css"> files from repo root or public/
+  const linkMatches = [...html.matchAll(/<link\b([^>]*\brel\s*=\s*["']stylesheet["'][^>]*)>/gi)];
+  for (const m of linkMatches) {
+    const hrefMatch = m[1].match(/\bhref\s*=\s*["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const rawHref = hrefMatch[1].split('?')[0].split('#')[0];
+    if (/^(https?:|\/\/)/i.test(rawHref)) continue;
+    const cleanRel = rawHref.replace(/^\/+/, '');
+    const candidate =
+      fileSet.has(cleanRel) ? cleanRel : fileSet.has(`public/${cleanRel}`) ? `public/${cleanRel}` : cleanRel;
+    try {
+      const css = await fetchRepoFileContent(owner, repo, branch, candidate);
+      const rewritten = rewriteCssUrls(css, owner, repo, branch, candidate, pkg);
+      rawSources.set(candidate, css);
+      html = html.replace(m[0], () => `<style data-vm-file="${candidate}">\n${rewritten}\n</style>`);
+    } catch {
+      // Leave if unresolvable
+    }
+  }
+
+  // Rewrite root-relative HTML attributes (href="/mark.svg", src="/desk.webp", etc.) to raw GitHub URLs
+  html = html.replace(
+    /\b(src|href|poster)\s*=\s*(['"])\/([^/'"{}][^'"]*)\2/gi,
+    (_full, attr, q, relPath) => {
+      const cleanRel = relPath.split('?')[0].split('#')[0];
+      const resolvedPath =
+        fileSet.has(`public/${cleanRel}`) || !fileSet.has(cleanRel) ? `public/${cleanRel}` : cleanRel;
+      return `${attr}=${q}${rawGitHubUrl(owner, repo, branch, resolvedPath)}${q}`;
+    },
   );
 
   // Add Bootstrap / Fontsource / Google font fallback styles + inline CSS + Import Map + Entry boot

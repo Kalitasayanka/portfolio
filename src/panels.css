@@ -160,6 +160,12 @@ nav button svg {
 .reel-panel .panel-body {
   padding: 0;
 }
+.panel.case-panel {
+  width: min(94vw, 1080px);
+}
+.case-panel .panel-body {
+  padding: 0;
+}
 .case-browser {
   width: 100%;
   background: #0d101c;
@@ -222,9 +228,14 @@ nav button svg {
 .case-browser iframe {
   display: block;
   width: 100%;
-  height: clamp(320px, 50vh, 480px);
+  height: clamp(380px, 64vh, 620px);
   border: 0;
   background: #0d101c;
+}
+.case-browser.expanded iframe,
+.case-browser.expanded .vm-console-stage,
+.case-browser.expanded .vm-explorer {
+  height: 78dvh;
 }
 .vm-tabs {
   display: inline-flex;
@@ -652,7 +663,10 @@ textarea:focus {
     padding: 0 10px;
   }
   .case-browser iframe {
-    height: clamp(230px, 42vh, 340px);
+    height: clamp(320px, 54vh, 480px);
+  }
+  .case-browser.expanded iframe {
+    height: 74dvh;
   }
   .case-browser-url {
     display: none;
