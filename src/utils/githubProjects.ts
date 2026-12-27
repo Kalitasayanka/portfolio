@@ -61,8 +61,6 @@ function resolveLiveUrl(repo: GitHubRepo, username: string): string {
   return '';
 }
 
-const CACHE_TTL_MS = 3 * 60 * 1000;
-
 function formatTitle(repoName: string): string {
   return repoName
     .replace(/[-_]+/g, ' ')
@@ -84,7 +82,7 @@ function detectCategory(repo: GitHubRepo): Exclude<Project['category'], 'ALL'> {
   return 'GAMES';
 }
 
-// Fetches exclusively public non-fork, non-archived repositories from GitHub.
+// Fetches exclusively public non-fork, non-archived repositories live from GitHub.
 // Ordered oldest -> newest so any newly uploaded repo automatically appends at the end.
 export async function fetchGitHubProjects(username: string): Promise<{
   projects: Project[];
@@ -96,51 +94,41 @@ export async function fetchGitHubProjects(username: string): Promise<{
   const cacheKey = `gh-only:${cleanUser.toLowerCase()}`;
   let repos: GitHubRepo[] | null = null;
 
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8000);
   try {
-    const raw = sessionStorage.getItem(cacheKey);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { at: number; repos: GitHubRepo[] };
-      if (Date.now() - parsed.at < CACHE_TTL_MS && Array.isArray(parsed.repos)) {
-        repos = parsed.repos;
-      }
+    const res = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?sort=created&direction=asc&per_page=100&type=owner`,
+      {
+        signal: controller.signal,
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json' },
+      },
+    );
+    if (!res.ok) throw new Error('github-fetch-failed');
+    const data = (await res.json()) as GitHubRepo[];
+    if (!Array.isArray(data)) throw new Error('github-invalid');
+    repos = data;
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), repos }));
+      localStorage.setItem(cacheKey, JSON.stringify(repos));
+    } catch {
+      /* ignore quota errors */
     }
   } catch {
-    /* sessionStorage unavailable */
-  }
-
-  if (!repos) {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    // Fall back to the last live-synced repo list if GitHub temporarily rate-limits or is offline.
     try {
-      const res = await fetch(
-        `https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?sort=created&direction=asc&per_page=100&type=owner`,
-        { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } },
-      );
-      if (!res.ok) throw new Error('github-fetch-failed');
-      const data = (await res.json()) as GitHubRepo[];
-      if (!Array.isArray(data)) throw new Error('github-invalid');
-      repos = data;
-      try {
-        sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), repos }));
-        localStorage.setItem(cacheKey, JSON.stringify(repos));
-      } catch {
-        /* ignore quota errors */
+      const saved = localStorage.getItem(cacheKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as GitHubRepo[];
+        if (Array.isArray(parsed)) repos = parsed;
       }
     } catch {
-      // Fall back to the last live-synced repo list if GitHub temporarily rate-limits.
-      try {
-        const saved = localStorage.getItem(cacheKey);
-        if (saved) {
-          const parsed = JSON.parse(saved) as GitHubRepo[];
-          if (Array.isArray(parsed)) repos = parsed;
-        }
-      } catch {
-        /* ignore storage errors */
-      }
-      if (!repos) return { projects: [], error: true };
-    } finally {
-      window.clearTimeout(timeout);
+      /* ignore storage errors */
     }
+    if (!repos) return { projects: [], error: true };
+  } finally {
+    window.clearTimeout(timeout);
   }
 
   return { projects: toProjects(repos, cleanUser), error: false };

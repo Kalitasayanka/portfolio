@@ -189,10 +189,11 @@ export function VirtualSystemWindow({
     }
     setFileLoading(true);
     try {
+      const fileRef = session.commitSha || session.branch.split('@')[0];
       const content = await fetchRepoFileContent(
         session.owner,
         session.repo,
-        session.branch,
+        fileRef,
         path,
       );
       setFileCode(content);
@@ -267,9 +268,19 @@ export function VirtualSystemWindow({
         <button
           type="button"
           className="vm-icon-btn"
-          aria-label="Restart virtual runtime"
-          title="Restart virtual runtime"
-          onClick={() => setRunKey((k) => k + 1)}
+          aria-label="Sync latest live commit and restart"
+          title="Sync latest live commit and restart"
+          onClick={() => {
+            setLoading(true);
+            inspectRepoForVirtualRun(project, { force: true })
+              .then((res) => {
+                setSession(res);
+                setSelectedPath(res.entryPath);
+                setFileCode(res.entryCode);
+                setRunKey((k) => k + 1);
+              })
+              .finally(() => setLoading(false));
+          }}
         >
           <RotateCw size={12} />
         </button>

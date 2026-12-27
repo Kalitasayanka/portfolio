@@ -12,6 +12,7 @@ export interface VirtualRepoSession {
   owner: string;
   repo: string;
   branch: string;
+  commitSha?: string;
   kind: VirtualRuntimeKind;
   runtimeLabel: string;
   files: RepoFileNode[];
@@ -98,7 +99,7 @@ function getExt(path: string): string {
 }
 
 function storageKey(owner: string, repo: string) {
-  return `vm_repo_v8_${owner}_${repo}`.toLowerCase();
+  return `vm_repo_v9_${owner}_${repo}`.toLowerCase();
 }
 
 function readStoredSession(owner: string, repo: string): VirtualRepoSession | null {
@@ -127,22 +128,34 @@ function storeSession(owner: string, repo: string, data: VirtualRepoSession) {
   }
 }
 
-export function rawGitHubUrl(owner: string, repo: string, branch: string, path: string): string {
+export function rawGitHubUrl(
+  owner: string,
+  repo: string,
+  ref: string,
+  path: string,
+  cacheBust?: string,
+): string {
   const clean = path.replace(/^\/+/, '');
-  return `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${clean}`;
+  const base = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(ref)}/${clean}`;
+  return cacheBust ? `${base}?t=${encodeURIComponent(cacheBust)}` : base;
 }
 
 export async function fetchRepoFileContent(
   owner: string,
   repo: string,
-  branch: string,
+  ref: string,
   path: string,
+  options: { bypassCache?: boolean; cacheBust?: string } = {},
 ): Promise<string> {
-  const key = `${owner}/${repo}@${branch}:${path}`;
-  const cached = fileCache.get(key);
-  if (cached !== undefined) return cached;
+  const key = `${owner}/${repo}@${ref}:${path}`;
+  if (!options.bypassCache) {
+    const cached = fileCache.get(key);
+    if (cached !== undefined) return cached;
+  }
 
-  const res = await fetch(rawGitHubUrl(owner, repo, branch, path));
+  const res = await fetch(rawGitHubUrl(owner, repo, ref, path, options.cacheBust), {
+    cache: 'no-store',
+  });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} loading ${path}`);
   }
@@ -789,67 +802,95 @@ function buildFallbackSession(project: Project, owner: string, repo: string, bra
   };
 }
 
-async function runInspection(project: Project): Promise<VirtualRepoSession> {
+async function runInspection(project: Project, force = false): Promise<VirtualRepoSession> {
   const parsed = parseGitHubRepo(project.repoUrl);
   if (!parsed) {
     return buildFallbackSession(project, 'local', project.id, 'main', 'No GitHub repository URL');
   }
 
   const { owner, repo } = parsed;
-  const cached = sessionCache.get(`${owner}/${repo}`) || readStoredSession(owner, repo);
-  if (cached) {
-    sessionCache.set(`${owner}/${repo}`, cached);
-    return cached;
-  }
+  const repoKey = `${owner}/${repo}`;
+  const stored = readStoredSession(owner, repo);
+  const existing = sessionCache.get(repoKey) || stored;
 
   let branch = project.defaultBranch || 'main';
-  let treeData: { tree?: Array<{ path: string; type: string; size?: number }> } | null = null;
+  let liveSha = '';
+  let treeData: { sha?: string; tree?: Array<{ path: string; type: string; size?: number }> } | null = null;
   let treeError = '';
 
   try {
-    let treeRes = await fetch(
-      `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-      { headers: { Accept: 'application/vnd.github+json' } },
+    const shaRes = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(branch)}`,
+      { cache: 'no-store', headers: { Accept: 'application/vnd.github.sha' } },
     );
-    if (treeRes.status === 404 && !project.defaultBranch) {
+    if (shaRes.ok) {
+      liveSha = (await shaRes.text()).trim();
+    } else if (shaRes.status === 404 && !project.defaultBranch) {
       const repoMetaRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+        cache: 'no-store',
         headers: { Accept: 'application/vnd.github+json' },
       });
       if (repoMetaRes.ok) {
         const meta = (await repoMetaRes.json()) as { default_branch?: string };
         if (meta.default_branch && meta.default_branch !== branch) {
           branch = meta.default_branch;
-          treeRes = await fetch(
-            `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-            { headers: { Accept: 'application/vnd.github+json' } },
+          const retrySha = await fetch(
+            `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(branch)}`,
+            { cache: 'no-store', headers: { Accept: 'application/vnd.github.sha' } },
           );
+          if (retrySha.ok) liveSha = (await retrySha.text()).trim();
         }
       }
     }
+
+    // Reuse compiled bundle ONLY when the live commit SHA on GitHub hasn't changed.
+    if (!force && liveSha && existing && existing.commitSha === liveSha) {
+      sessionCache.set(repoKey, existing);
+      return existing;
+    }
+
+    const treeRef = liveSha || branch;
+    const treeRes = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(treeRef)}?recursive=1`,
+      { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } },
+    );
     if (!treeRes.ok) {
       treeError = `GitHub API HTTP ${treeRes.status}`;
     } else {
-      treeData = (await treeRes.json()) as { tree?: Array<{ path: string; type: string; size?: number }> };
+      treeData = (await treeRes.json()) as {
+        sha?: string;
+        tree?: Array<{ path: string; type: string; size?: number }>;
+      };
     }
   } catch (err) {
     treeError = err instanceof Error ? err.message : 'Network unavailable';
   }
 
+  // Pin raw.githubusercontent.com asset/code reads to the exact live commit SHA when available,
+  // bypassing any 5-minute branch CDN caching after a fresh push.
+  const rawRef = liveSha || branch;
+  const cacheBust = liveSha ? undefined : String(Date.now());
+
   // Fallback to raw.githubusercontent.com (exempt from GitHub REST API rate limits)
   if (!treeData) {
+    const fetchOpts = { bypassCache: true, cacheBust };
     const [rawHtml, rawPkg, rawReadme] = await Promise.all([
-      fetchRepoFileContent(owner, repo, branch, 'index.html').catch(() => ''),
-      fetchRepoFileContent(owner, repo, branch, 'package.json').catch(() => ''),
-      fetchRepoFileContent(owner, repo, branch, 'README.md').catch(() => ''),
+      fetchRepoFileContent(owner, repo, rawRef, 'index.html', fetchOpts).catch(() => ''),
+      fetchRepoFileContent(owner, repo, rawRef, 'package.json', fetchOpts).catch(() => ''),
+      fetchRepoFileContent(owner, repo, rawRef, 'README.md', fetchOpts).catch(() => ''),
     ]);
     if (!rawHtml && !rawPkg && !rawReadme) {
+      if (!force && existing) {
+        sessionCache.set(repoKey, existing);
+        return existing;
+      }
       const fallback = buildFallbackSession(project, owner, repo, branch, treeError || 'Unavailable');
-      sessionCache.set(`${owner}/${repo}`, fallback);
+      sessionCache.set(repoKey, fallback);
       return fallback;
     }
     const pkg = parsePackageJson(rawPkg);
     const bundled = rawHtml
-      ? await bundleStaticHtml(owner, repo, branch, 'index.html', new Set(), pkg).catch(() => null)
+      ? await bundleStaticHtml(owner, repo, rawRef, 'index.html', new Set(), pkg).catch(() => null)
       : null;
 
     const mergedMap = new Map<string, RepoFileNode>();
@@ -864,7 +905,9 @@ async function runInspection(project: Project): Promise<VirtualRepoSession> {
     const entryNode = probeFiles[0];
     const entryCode =
       entryNode && entryNode.path !== 'index.html'
-        ? await fetchRepoFileContent(owner, repo, branch, entryNode.path).catch(() => rawHtml || rawPkg)
+        ? await fetchRepoFileContent(owner, repo, rawRef, entryNode.path, fetchOpts).catch(
+            () => rawHtml || rawPkg,
+          )
         : rawHtml || rawPkg || rawReadme;
 
     const dependencies = Object.keys(pkg?.dependencies || {});
@@ -873,6 +916,7 @@ async function runInspection(project: Project): Promise<VirtualRepoSession> {
       owner,
       repo,
       branch,
+      commitSha: liveSha || undefined,
       kind: bundled?.srcDoc ? 'web-live' : 'virtual-vm',
       runtimeLabel: detectRuntimeLabel(probeFiles, pkg, project, isLiveReact),
       files: probeFiles,
@@ -883,12 +927,12 @@ async function runInspection(project: Project): Promise<VirtualRepoSession> {
       scripts: pkg?.scripts || {},
       srcDoc: bundled?.srcDoc,
       logs: [
-        `[vm] mounted raw stream for ${owner}/${repo}@${branch}`,
+        `[vm] mounted live stream for ${owner}/${repo}@${liveSha ? liveSha.slice(0, 7) : branch}`,
         `[vm] crawled ${probeFiles.length} repository modules directly from GitHub raw`,
         bundled?.srcDoc ? '[vm] compiled ES module bundle -> sandbox live' : '[vm] source workspace active',
       ],
     };
-    sessionCache.set(`${owner}/${repo}`, rawSession);
+    sessionCache.set(repoKey, rawSession);
     storeSession(owner, repo, rawSession);
     return rawSession;
   }
@@ -914,16 +958,17 @@ async function runInspection(project: Project): Promise<VirtualRepoSession> {
     .sort((a, b) => scoreEntryCandidate(b.path) - scoreEntryCandidate(a.path));
   const entryNode = sortedCode[0] || allBlobs[0];
 
+  const fetchOpts = { bypassCache: force, cacheBust };
   const [pkgText, readmeText, entryText] = await Promise.all([
-    pkgNode ? fetchRepoFileContent(owner, repo, branch, pkgNode.path).catch(() => '') : Promise.resolve(''),
-    readmeNode ? fetchRepoFileContent(owner, repo, branch, readmeNode.path).catch(() => '') : Promise.resolve(''),
-    entryNode ? fetchRepoFileContent(owner, repo, branch, entryNode.path).catch(() => '') : Promise.resolve(''),
+    pkgNode ? fetchRepoFileContent(owner, repo, rawRef, pkgNode.path, fetchOpts).catch(() => '') : Promise.resolve(''),
+    readmeNode ? fetchRepoFileContent(owner, repo, rawRef, readmeNode.path, fetchOpts).catch(() => '') : Promise.resolve(''),
+    entryNode ? fetchRepoFileContent(owner, repo, rawRef, entryNode.path, fetchOpts).catch(() => '') : Promise.resolve(''),
   ]);
 
   const pkg = parsePackageJson(pkgText);
 
   const bundled = htmlNode
-    ? await bundleStaticHtml(owner, repo, branch, htmlNode.path, fileSet, pkg).catch(() => null)
+    ? await bundleStaticHtml(owner, repo, rawRef, htmlNode.path, fileSet, pkg).catch(() => null)
     : null;
 
   const dependencies = Object.keys(pkg?.dependencies || {});
@@ -932,22 +977,24 @@ async function runInspection(project: Project): Promise<VirtualRepoSession> {
   const runtimeLabel = detectRuntimeLabel(allBlobs, pkg, project, isLiveReact);
   const kind: VirtualRuntimeKind = bundled?.srcDoc ? 'web-live' : 'virtual-vm';
 
+  const shortSha = liveSha ? liveSha.slice(0, 7) : branch;
   const logs: string[] = [
-    `[vm] mounted ${owner}/${repo} @ ${branch} (${allBlobs.length} repository files indexed)`,
+    `[vm] mounted ${owner}/${repo} @ ${shortSha} (${allBlobs.length} live repository files indexed)`,
     `[vm] detected runtime: ${runtimeLabel}`,
     entryNode ? `[vm] primary entry: ${entryNode.path} (${entryNode.size.toLocaleString()} B)` : `[vm] no source entrypoint`,
     dependencies.length > 0
       ? `[vm] packages (${dependencies.length}): ${dependencies.slice(0, 6).join(', ')}`
       : `[vm] zero external runtime packages required`,
     bundled?.srcDoc
-      ? `[vm] bundled ${htmlNode?.path} -> live interactive sandbox ready`
+      ? `[vm] bundled ${htmlNode?.path} from latest commit -> live sandbox ready`
       : `[vm] mounted interactive code workspace & architecture inspector`,
   ];
 
   const session: VirtualRepoSession = {
     owner,
     repo,
-    branch,
+    branch: liveSha ? `${branch}@${liveSha.slice(0, 7)}` : branch,
+    commitSha: liveSha || undefined,
     kind,
     runtimeLabel,
     files: sortedFiles,
@@ -960,17 +1007,22 @@ async function runInspection(project: Project): Promise<VirtualRepoSession> {
     logs,
   };
 
-  sessionCache.set(`${owner}/${repo}`, session);
+  sessionCache.set(repoKey, session);
   storeSession(owner, repo, session);
   return session;
 }
 
-export function inspectRepoForVirtualRun(project: Project): Promise<VirtualRepoSession> {
+export function inspectRepoForVirtualRun(
+  project: Project,
+  options: { force?: boolean } = {},
+): Promise<VirtualRepoSession> {
   const key = project.repoUrl || project.id;
-  const existing = inflightCache.get(key);
-  if (existing) return existing;
+  if (!options.force) {
+    const existing = inflightCache.get(key);
+    if (existing) return existing;
+  }
 
-  const task = runInspection(project).finally(() => {
+  const task = runInspection(project, Boolean(options.force)).finally(() => {
     inflightCache.delete(key);
   });
   inflightCache.set(key, task);
