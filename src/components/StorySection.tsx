@@ -17,20 +17,20 @@ export function StorySection({
   onOpenReel: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [muted, setMuted] = useState(true);
-  const cover = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [previewRequested, setPreviewRequested] = useState(false);
   const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
+
+  const pausedRef = useRef(paused);
+  const mutedRef = useRef(muted);
+  const audioConfirmedRef = useRef(false);
+  pausedRef.current = paused;
+  mutedRef.current = muted;
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-      if (entry.isIntersecting) setPreviewRequested(true);
-    });
-    observer.observe(cover.current!);
-    return () => observer.disconnect();
-  }, []);
+    if (!paused) setPreviewRequested(true);
+  }, [paused]);
 
   const inlineReelUrl = reelUrls.length
     ? getYouTubeEmbedUrl(reelUrls[0], {
@@ -48,18 +48,85 @@ export function StorySection({
     win.postMessage(JSON.stringify({ event: 'command', func, args }), 'https://www.youtube.com');
   }, []);
 
-  // Only an explicit sound toggle can unmute the inline player.
-  useEffect(() => {
+  const syncPlayback = useCallback(() => {
     if (!previewLoaded) return;
-    if (paused || !inView) {
+    if (pausedRef.current) {
       sendCommand('mute');
       sendCommand('pauseVideo');
       return;
     }
     sendCommand('playVideo');
-    if (!muted) sendCommand('setVolume', [80]);
-    sendCommand(muted ? 'mute' : 'unMute');
-  }, [paused, muted, inView, previewLoaded, sendCommand]);
+    if (mutedRef.current) {
+      sendCommand('mute');
+    } else {
+      sendCommand('setVolume', [80]);
+      sendCommand('unMute');
+    }
+  }, [previewLoaded, sendCommand]);
+
+  // Complete YouTube iframe JS API handshake once mounted so play/unMute commands never drop.
+  useEffect(() => {
+    if (!previewLoaded) return;
+    const pingListening = () => {
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'listening', id: 'story-reel' }),
+        'https://www.youtube.com',
+      );
+    };
+    pingListening();
+    const timer = window.setInterval(() => {
+      if (playerReady) {
+        window.clearInterval(timer);
+        return;
+      }
+      pingListening();
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [previewLoaded, playerReady]);
+
+  // Listen to YouTube player state so we know when unmuted audio is active.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== 'https://www.youtube.com') return;
+      let data: { event?: string; info?: { muted?: boolean; playerState?: number } } | null = null;
+      try {
+        data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      } catch {
+        return;
+      }
+      if (!data) return;
+      if (data.event === 'onReady') {
+        setPlayerReady(true);
+        syncPlayback();
+      } else if (data.event === 'infoDelivery' && data.info) {
+        setPlayerReady(true);
+        if (data.info.muted === false && data.info.playerState === 1) {
+          audioConfirmedRef.current = true;
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [syncPlayback]);
+
+  // Keep playing continuously throughout the portfolio once started (paused only when fullscreen reel opens).
+  useEffect(() => {
+    syncPlayback();
+  }, [paused, muted, previewLoaded, playerReady, syncPlayback]);
+
+  // If browser autoplay policy keeps the iframe muted before user interaction, unlock audio on first gesture anywhere.
+  useEffect(() => {
+    if (!previewLoaded) return;
+    const unlock = () => {
+      if (audioConfirmedRef.current || pausedRef.current || mutedRef.current) return;
+      syncPlayback();
+    };
+    const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'click'];
+    events.forEach((ev) => window.addEventListener(ev, unlock, { capture: true, passive: true }));
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, unlock, { capture: true }));
+    };
+  }, [previewLoaded, syncPlayback]);
 
   return (
     <section className="story section" id="story" tabIndex={-1}>
@@ -99,7 +166,7 @@ export function StorySection({
           </div>
         </div>
       </div>
-      <div className="reel-cover-wrap" ref={cover}>
+      <div className="reel-cover-wrap">
         <a
           href="#showreel"
           aria-label="Open showreel"

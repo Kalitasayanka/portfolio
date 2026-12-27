@@ -96,7 +96,7 @@ export default function App() {
         <HeroSection motion ready={webgl} setReady={setWebgl} onExplore={() => navigate('work')} />
         <StorySection
           motion
-          paused={!!panel || loading}
+          paused={panel === 'reel' || loading}
           reelUrls={reelQueue}
           onOpenReel={reel}
         />
