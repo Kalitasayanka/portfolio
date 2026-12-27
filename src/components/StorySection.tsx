@@ -20,7 +20,19 @@ export function StorySection({
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [muted, setMuted] = useState(true);
-  const userToggledRef = useRef(false);
+  const cover = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [previewRequested, setPreviewRequested] = useState(false);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      if (entry.isIntersecting) setPreviewRequested(true);
+    });
+    observer.observe(cover.current!);
+    return () => observer.disconnect();
+  }, []);
 
   const inlineReelUrl = reelUrls.length
     ? getYouTubeEmbedUrl(reelUrls[0], {
@@ -35,58 +47,21 @@ export function StorySection({
   const sendCommand = useCallback((func: string, args: unknown[] = []) => {
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
-    win.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    win.postMessage(JSON.stringify({ event: 'command', func, args }), 'https://www.youtube.com');
   }, []);
 
-  // Mute & pause inline background preview when the full Showreel modal opens so audio never doubles.
+  // Only an explicit sound toggle can unmute the inline player.
   useEffect(() => {
-    if (!inlineReelUrl) return;
-    if (paused) {
+    if (!previewLoaded) return;
+    if (paused || !inView) {
       sendCommand('mute');
       sendCommand('pauseVideo');
-    } else {
-      sendCommand('playVideo');
-      if (!muted) {
-        sendCommand('setVolume', [80]);
-        sendCommand('unMute');
-      }
+      return;
     }
-  }, [paused, muted, inlineReelUrl, sendCommand]);
-
-  // Browsers block unmuted autoplay until first user gesture; unlock reel audio on first interaction
-  // unless the user already manually toggled mute.
-  useEffect(() => {
-    if (!inlineReelUrl) return;
-    const unlock = () => {
-      if (userToggledRef.current || paused) return;
-      userToggledRef.current = true;
-      setMuted(false);
-      sendCommand('setVolume', [80]);
-      sendCommand('unMute');
-      sendCommand('playVideo');
-    };
-    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
-    window.addEventListener('keydown', unlock, { once: true, passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-  }, [inlineReelUrl, paused, sendCommand]);
-
-  const toggleMute = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    userToggledRef.current = true;
-    const next = !muted;
-    setMuted(next);
-    if (next) {
-      sendCommand('mute');
-    } else {
-      sendCommand('setVolume', [80]);
-      sendCommand('unMute');
-      sendCommand('playVideo');
-    }
-  };
+    sendCommand('playVideo');
+    if (!muted) sendCommand('setVolume', [80]);
+    sendCommand(muted ? 'mute' : 'unMute');
+  }, [paused, muted, inView, previewLoaded, sendCommand]);
 
   return (
     <section className="story section" id="story" tabIndex={-1}>
@@ -98,16 +73,15 @@ export function StorySection({
         </h2>
         <div>
           <p>
-            I’m an indie game developer and IITM student experienced in Unreal Engine 5, Unity,
-            Blender, C++, C#, and CUDA — crafting procedural maps, GPU-accelerated systems, and
-            interactive 3D worlds built to feel responsive at 60 FPS.
+            I’m an indie game developer and student at IIT Madras. I build procedural maps, write
+            gameplay systems in C++ and use CUDA to move heavy calculations onto the GPU.
           </p>
           <button className="pill dark small" onClick={onOpenAbout}>
             About me <ArrowUpRight size={17} />
           </button>
         </div>
       </div>
-      <div className="reel-cover-wrap">
+      <div className="reel-cover-wrap" ref={cover}>
         <a
           href="#showreel"
           aria-label="Open showreel"
@@ -118,8 +92,9 @@ export function StorySection({
           }}
         >
           <img loading="lazy" src="./images/showreel-core.webp" alt="" width="1344" height="768" />
-          {inlineReelUrl && (
+          {inlineReelUrl && previewRequested && (
             <iframe
+              onLoad={() => setPreviewLoaded(true)}
               ref={iframeRef}
               className="reel-cover-embed"
               width="1920"
@@ -140,7 +115,7 @@ export function StorySection({
             className="reel-audio-toggle small"
             aria-label={muted ? 'Unmute showreel' : 'Mute showreel'}
             aria-pressed={!muted}
-            onClick={toggleMute}
+            onClick={() => setMuted((value) => !value)}
           >
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
             <span>{muted ? 'Sound off' : 'Sound on'}</span>

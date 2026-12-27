@@ -33,10 +33,16 @@ export function FooterSection({ onContact }: { onContact: () => void }) {
           <p className="small">General enquiries</p>
           <a href={'mailto:' + PROFILE.emails.general}>{PROFILE.emails.general}</a>
         </div>
-        <div>
-          <p className="small">Collaborations</p>
-          <a href={'mailto:' + PROFILE.emails.collabs}>{PROFILE.emails.collabs}</a>
-        </div>
+        {PROFILE.emails.collabs !== PROFILE.emails.general ? (
+          <div>
+            <p className="small">Collaborations</p>
+            <a href={'mailto:' + PROFILE.emails.collabs}>{PROFILE.emails.collabs}</a>
+          </div>
+        ) : (
+          <div>
+            <p className="small">Available for</p>Indie collaborations &amp; internships
+          </div>
+        )}
       </div>
       <div className="foot-bottom">
         <span>

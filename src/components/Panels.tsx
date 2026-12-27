@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
 import { PROFILE, SKILLS, type Project } from '../data/portfolio';
 import { Socials } from './FooterSection';
+import { VirtualSystemWindow } from './VirtualProjectRunner';
 
 export type Panel = 'menu' | 'about' | 'contact' | 'reel' | Project;
 
@@ -140,6 +141,14 @@ function Contact({ project }: { project?: Project }) {
   );
   const [draft, setDraft] = useState<{ subject: string; body: string; mailto: string } | null>(null);
   const [draftCopied, setDraftCopied] = useState('');
+  const sending = sendState === 'sending';
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    feedback.current?.scrollIntoView({ block: 'nearest' });
+  }, [sendState]);
+  const resetFeedback = () => {
+    if (!sending) setSendState('idle');
+  };
   const email = project ? PROFILE.emails.collabs : PROFILE.emails.general;
 
   async function copyText(text: string, onDone: (msg: string) => void) {
@@ -174,8 +183,11 @@ function Contact({ project }: { project?: Project }) {
       </div>
       <span role="status">{copied}</span>
       <form
+        onInput={resetFeedback}
+        aria-busy={sending}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (sending) return;
           const form = e.currentTarget;
           const data = new FormData(form);
           const honey = String(data.get('_honey') ?? '');
@@ -247,56 +259,90 @@ function Contact({ project }: { project?: Project }) {
           style={{ display: 'none' }}
           aria-hidden="true"
         />
-        <div className="topics">
-          {[
-            ...(project ? ['About ' + project.title] : []),
-            'Game development',
-            'Shaders & 3D',
-            'Internship',
-            'Game jam',
-          ].map((t) => (
-            <button key={t} type="button" aria-pressed={t === topic} onClick={() => setTopic(t)}>
-              {t}
-            </button>
-          ))}
+        <fieldset disabled={sending}>
+          <legend>What’s this about?</legend>
+          <div className="topics">
+            {[
+              ...(project ? ['About ' + project.title] : []),
+              'Game development',
+              'Shaders & 3D',
+              'Internship',
+              'Game jam',
+            ].map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={t === topic}
+                onClick={() => {
+                  setTopic(t);
+                  resetFeedback();
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="contact-identity">
+          <label>
+            Name
+            <input
+              readOnly={sending}
+              name="name"
+              autoComplete="name"
+              maxLength={90}
+              required
+              pattern=".*\S.*"
+            />
+          </label>
+          <label>
+            Email
+            <input
+              readOnly={sending}
+              name="email"
+              type="email"
+              maxLength={160}
+              autoComplete="email"
+              required
+            />
+          </label>
         </div>
         <label>
-          Name
-          <input name="name" autoComplete="name" maxLength={90} required pattern=".*\S.*" />
-        </label>
-        <label>
-          Email
-          <input name="email" type="email" maxLength={160} autoComplete="email" required />
-        </label>
-        <label>
           Message
-          <textarea name="message" rows={4} maxLength={1000} required />
+          <textarea
+            name="message"
+            readOnly={sending}
+            rows={3}
+            placeholder="Tell me about the project or opportunity."
+            onInput={(e) =>
+              e.currentTarget.setCustomValidity(
+                e.currentTarget.value.trim() ? '' : 'Please enter a message.',
+              )
+            }
+            maxLength={1000}
+            required
+          />
         </label>
-        <button className="pill small dark" type="submit" disabled={sendState === 'sending'}>
+        <button className="pill small dark" type="submit" disabled={sending}>
           {sendState === 'sending' ? 'Sending…' : sendState === 'sent' ? 'Sent' : 'Send message'}{' '}
           {sendState === 'sent' ? <Check size={17} /> : <ArrowUpRight size={17} />}
         </button>
         {sendState === 'sent' && (
-          <div className="draft-ready" role="status">
+          <div className="draft-ready" ref={feedback} role="status">
             <p>
-              <strong>Message sent!</strong> Thanks for reaching out — it’s on its way to {email}.
+              <strong>Message sent.</strong> Thanks for reaching out!
             </p>
           </div>
         )}
         {(sendState === 'activate' || sendState === 'fallback') && draft && (
-          <div className="draft-ready" role="status">
+          <div className="draft-ready" ref={feedback} role="status">
             <p>
-              {sendState === 'activate' ? (
-                <>
-                  <strong>One-time activation needed.</strong> Check {email} for the FormSubmit
-                  confirmation email, or send right away using either option below:
-                </>
-              ) : (
-                <>
-                  <strong>Direct send took too long or was blocked.</strong> Send right away using
-                  either option below:
-                </>
-              )}
+              <strong>
+                {sendState === 'activate'
+                  ? 'This form isn’t active yet.'
+                  : 'I couldn’t confirm delivery.'}
+              </strong>{' '}
+              Your draft is still here. Open it in your email app or copy it to send to {email}.
             </p>
             <div className="case-links">
               <a className="pill small" href={draft.mailto}>
@@ -305,9 +351,7 @@ function Contact({ project }: { project?: Project }) {
               <button
                 type="button"
                 className="pill small"
-                onClick={() =>
-                  copyText(`Subject: ${draft.subject}\n\n${draft.body}`, setDraftCopied)
-                }
+                onClick={() => copyText(`Subject: ${draft.subject}\n\n${draft.body}`, setDraftCopied)}
               >
                 {draftCopied === 'Copied' ? <Check size={16} /> : <Copy size={16} />}
                 {draftCopied === 'Copied' ? 'Copied message' : 'Copy message'}
@@ -315,9 +359,7 @@ function Contact({ project }: { project?: Project }) {
             </div>
           </div>
         )}
-        {sendState === 'idle' && (
-          <p>Sends directly to {email} — works right from GitHub Pages.</p>
-        )}
+        {draftCopied && sendState !== 'idle' && <span role="status">{draftCopied}</span>}
       </form>
     </>
   );
@@ -325,43 +367,16 @@ function Contact({ project }: { project?: Project }) {
 
 function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
   const isLiveSite = Boolean(p.playUrl && /^https?:\/\//i.test(p.playUrl));
-  let domain = '';
-  if (isLiveSite && p.playUrl) {
-    try {
-      domain = new URL(p.playUrl).hostname;
-    } catch {
-      domain = p.playUrl;
-    }
-  }
   return (
     <>
-      {isLiveSite && p.playUrl ? (
-        <div className="case-browser">
-          <div className="case-browser-bar">
-            <span className="case-browser-dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="case-browser-url small">{domain}</span>
-            <a
-              className="case-browser-open small"
-              href={p.playUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open <ArrowUpRight size={13} />
-            </a>
-          </div>
-          <iframe
-            title={`${p.title} live website`}
-            src={p.playUrl}
-            loading="lazy"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-            referrerPolicy="no-referrer"
-          />
-        </div>
-      ) : null}
+      {p.image ? (
+        <img className="case-cover" src={p.image} alt="" />
+      ) : (
+        <VirtualSystemWindow
+          project={p}
+          initialPlayUrl={isLiveSite ? p.playUrl : undefined}
+        />
+      )}
       <div className="case-text">
         <span className="small">
           {p.year} &nbsp; / &nbsp; {p.engine} &nbsp; / &nbsp; {p.status}
@@ -370,23 +385,33 @@ function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
         <p>{p.summary}</p>
         <h3>My role</h3>
         <p>{p.role}</p>
-        <div className="metrics">
-          {p.metrics.map((m) => (
-            <div key={m.label}>
-              <b>{m.value}</b>
-              <span>{m.label}</span>
-            </div>
-          ))}
-        </div>
-        <h3>Challenge</h3>
-        <p>{p.challenge}</p>
-        <h3>How I built it</h3>
-        <p>{p.solution}</p>
-        <p className="stack">{p.techStack.join(' · ')}</p>
+        {!p.image && (
+          <div className="metrics">
+            {p.metrics.map((m) => (
+              <div key={m.label}>
+                <b>{m.value}</b>
+                <span>{m.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {p.challenge && (
+          <>
+            <h3>Challenge</h3>
+            <p>{p.challenge}</p>
+          </>
+        )}
+        {p.solution && (
+          <>
+            <h3>How I built it</h3>
+            <p>{p.solution}</p>
+          </>
+        )}
+        {p.techStack.length > 1 && <p className="stack">{p.techStack.join(' · ')}</p>}
         <div className="case-links">
           {p.playUrl && (
             <a className="pill dark small" href={p.playUrl} target="_blank" rel="noreferrer">
-              Play <ArrowUpRight size={16} />
+              Visit site <ArrowUpRight size={16} />
             </a>
           )}
           {p.repoUrl && (
@@ -443,13 +468,14 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
       <div className="panel-body">
         {panel === 'menu' && (
           <>
+            <h2 className="menu-title">Menu</h2>
             <nav aria-label="Portfolio">
               {[
                 ['Home', 'top'],
                 ['About me', 'story'],
-                ['Showreel', 'reel'],
+                ...(reelUrls.length ? [['Showreel', 'reel']] : []),
                 ['Featured work', 'work'],
-                [journey ? '3D journey' : 'Journey', 'journey'],
+                [journey ? '3D journey' : 'Game development', 'journey'],
                 ['Let’s talk', 'contact'],
               ].map(([label, id], i) => (
                 <button
@@ -476,10 +502,9 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
             <div className="small availability">{PROFILE.availability}</div>
             <p>
               I’m a game developer and student at {PROFILE.university}. I specialize in{' '}
-              <strong>Unreal Engine 5</strong>, <strong>Unity</strong>, and{' '}
-              <strong>Blender</strong> — building procedural maps, rich 3D environments, and
-              performance-critical gameplay systems using <strong>C++</strong>, <strong>C#</strong>,
-              and <strong>CUDA</strong>.
+              <strong>Unreal Engine 5</strong>, <strong>Unity</strong>, and <strong>Blender</strong> —
+              building procedural maps, rich 3D environments, and performance-critical gameplay systems
+              using <strong>C++</strong>, <strong>C#</strong>, and <strong>CUDA</strong>.
             </p>
             {SKILLS.map((skill) => (
               <div key={skill.group}>

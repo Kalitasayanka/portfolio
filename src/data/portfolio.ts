@@ -3,7 +3,7 @@ export interface Project {
   index: string;
   title: string;
   subtitle: string;
-  category: 'ALL' | 'GAMES' | 'SHADERS' | 'ENGINES' | 'IITM LAB';
+  category: 'ALL' | 'GAMES' | 'SHADERS' | 'ENGINES' | 'IITM LAB' | 'WEB';
   tags: string[];
   year: string;
   role: string;
@@ -18,6 +18,7 @@ export interface Project {
   techStack: string[];
   playUrl?: string;
   repoUrl?: string;
+  defaultBranch?: string;
 }
 
 export const PROFILE = {

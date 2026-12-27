@@ -34,8 +34,6 @@ export function Navbar({
         ),
       );
       ranges = covers.map((cover) => {
-        if (cover.id === 'journey' && !cover.classList.contains('journey-slot'))
-          return { from: Infinity, to: Infinity };
         const box = cover.getBoundingClientRect();
         const cutoff = cover.id === 'journey' ? innerHeight * 0.52 : header.offsetHeight + 32;
         return { from: Math.max(1, scrollY + box.top - cutoff), to: scrollY + box.bottom - 8 };
@@ -44,7 +42,7 @@ export function Navbar({
     }
     const observer = new ResizeObserver(measure);
     document
-      .querySelectorAll('main,.hero,.projects,.screen-back,.reel-cover,header,body')
+      .querySelectorAll('main,.hero,.projects,.screen-back,.reel-cover,#journey,header,body')
       .forEach((el) => observer.observe(el));
     measure();
     window.addEventListener('scroll', update, { passive: true });
@@ -57,7 +55,7 @@ export function Navbar({
     <header ref={nav}>
       <Signature motion={motion} />
       <div className="controls">
-        <button className="pill dark" onClick={onContact}>
+        <button className="pill dark" onClick={onContact} aria-haspopup="dialog">
           Let’s talk{' '}
           <span className="talk-arrow">
             <ArrowUpRight size={18} strokeWidth={2} />

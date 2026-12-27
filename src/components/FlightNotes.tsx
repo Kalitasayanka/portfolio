@@ -3,40 +3,59 @@ import { phase } from '../utils/seed';
 
 const notes = [
   {
-    label: 'Interactive 3D Core',
-    title: ['Built for players.', 'Engineered for', '60 FPS.'],
-    body: 'Every prism facet, gimbal, and vertex wave is synthesized live in WebGL — pairing math from my studies at IIT Madras with real-time game craft.',
+    label: 'Launch',
+    title: ['Built for players.', 'Tuned for 60 FPS.'],
+    body: 'I aim to fit everything into 16.7 milliseconds, from reading a player’s input to drawing the next frame.',
     start: 0,
     end: 0.175,
   },
   {
-    label: 'Deconstructed',
-    title: ['REAL-TIME', 'ARCHITECTURE'],
-    body: '',
+    label: 'Game systems',
+    title: ['Inside the', 'machine.'],
+    body: 'I build systems that move independently. Watch how each ring turns on its own axis as you scroll through the tunnel.',
     start: 0.175,
     end: 0.4,
   },
   {
-    label: 'GPU Vertex Wave',
-    title: ['MATH TURNED', 'INTO MOTION'],
-    body: '',
+    label: 'Procedural motion',
+    title: ['A world from', 'a wave.'],
+    body: 'The grid starts flat. Two waves lift its points at different speeds, turning a few lines of math into a moving landscape.',
     start: 0.4,
     end: 0.63,
   },
-  { label: 'Ship Ready', title: ['PLAY. BUILD.'], body: '', start: 0.63, end: 0.85 },
+  {
+    label: 'Game feel',
+    title: ['The last', 'little details.'],
+    body: 'A camera that eases into a turn. A flash that lands on impact. These are the details I tune until a game feels right in your hands.',
+    start: 0.63,
+    end: 0.85,
+  },
 ];
 
 export function NotesTranscript() {
   return (
     <section className="notes-transcript">
-      <h2>{notes[0].title.join(' ')}</h2>
-      <p>{notes[0].body}</p>
+      <img
+        width="735"
+        height="650"
+        loading="lazy"
+        src="./images/orbit.webp"
+        alt="An astronaut balancing a crystal above a blue planet."
+      />
+      <article>
+        <h2>{notes[0].title.join(' ')}</h2>
+        <p>{notes[0].body}</p>
+      </article>
       <div>
         {notes.slice(1).map(({ label, title, body }) => (
           <article key={label}>
             <span className="small">{label}</span>
             <h3>{title.join(' ')}</h3>
-            {body && <p>{body}</p>}
+            <p>
+              {label === 'Game systems'
+                ? 'I build systems that I can test independently, from the movement of a character to the camera following it.'
+                : body}
+            </p>
           </article>
         ))}
       </div>
@@ -116,8 +135,8 @@ export function animateNotes(root: HTMLElement) {
         return;
       }
       visible = true;
-      const into = i === 0 ? ramp((enter - 0.34) / 0.58) : ramp((p - start + 0.022) / 0.052);
-      const out = ramp((p - end + 0.04) / 0.061);
+      const into = i === 0 ? ramp((enter - 0.34) / 0.58) : ramp((p - start) / 0.042);
+      const out = ramp((p - end + 0.042) / 0.042);
       const progress = ramp((p - start) / (end - start));
       const amount = into * (1 - out);
       panel.style.setProperty('--approach', String(0.91 + 0.09 * into + 0.07 * out + 0.025 * progress));

@@ -16,7 +16,7 @@ export function TransitionRibbon() {
       <h2>
         <WaveText text="From code" />
         <br />
-        <WaveText text="to crystal." />
+        <WaveText text="to orbit." />
       </h2>
       <Plot />
     </section>
@@ -34,12 +34,20 @@ function trackSections() {
     { threshold: 0, rootMargin: '0px 0px -6% 0px' },
   );
   const work = document.querySelector<HTMLElement>('.projects')!;
-  const collect = () =>
+  const collect = () => {
+    let cardIdx = 0;
     document
       .querySelectorAll(
         '.story-text h2,.story-text>div,.work-head,.project,.bridge h2,.foot-head,.foot-cols,.foot-bottom',
       )
-      .forEach((node) => reveal.observe(node));
+      .forEach((node) => {
+        if (node instanceof HTMLElement && node.classList.contains('project')) {
+          node.style.setProperty('--card-stagger', `${(cardIdx % 2) * 85}ms`);
+          cardIdx += 1;
+        }
+        reveal.observe(node);
+      });
+  };
   collect();
   const changed = new MutationObserver((changes) => {
     for (const change of changes)

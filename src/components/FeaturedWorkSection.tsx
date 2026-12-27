@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WaveText } from './Motion';
 import { ArrowUpRight } from 'lucide-react';
 import { PROFILE, type Project } from '../data/portfolio';
-import { fetchGitHubProjects } from '../utils/githubProjects';
+import { fetchGitHubProjects, initialProjects } from '../utils/githubProjects';
+import { VirtualCardPreview } from './VirtualProjectRunner';
 
 // Renders a live scaled-down website preview inside the card when a GitHub repo has a live URL.
 function LiveWebsiteFrame({ url, title }: { url: string; title: string }) {
@@ -55,8 +56,11 @@ export function FeaturedWorkSection({
   motion: boolean;
   onSelectProject: (p: Project) => void;
 }) {
+  const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState('ALL');
-  const [githubProjects, setGithubProjects] = useState<Project[]>([]);
+  const [githubProjects, setGithubProjects] = useState<Project[]>(() =>
+    initialProjects(PROFILE.githubUsername),
+  );
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -64,13 +68,13 @@ export function FeaturedWorkSection({
     const handle = PROFILE.githubUsername;
     fetchGitHubProjects(handle).then(({ projects, error }) => {
       if (!active) return;
-      setGithubProjects(projects);
+      if (!error) setGithubProjects(projects);
       setStatus(error ? 'error' : 'ready');
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   const categories =
     githubProjects.length > 0
@@ -83,9 +87,9 @@ export function FeaturedWorkSection({
       <div className="work-head">
         <h2>
           <WaveText text="Featured work" />
-          <sup>({String(projects.length).padStart(2, '0')})</sup>
+          {projects.length > 0 && <sup>({String(projects.length).padStart(2, '0')})</sup>}
         </h2>
-        {categories.length > 1 && (
+        {categories.length > 2 && (
           <div className="filters" role="group" aria-label="Filter projects">
             {categories.map((cat) => (
               <button
@@ -103,37 +107,40 @@ export function FeaturedWorkSection({
         )}
       </div>
 
-      {status === 'loading' && (
-        <p className="small" style={{ color: 'var(--ink-muted)', padding: '32px 0' }}>
-          Syncing repositories from github.com/{PROFILE.githubUsername}…
+      {status === 'loading' && !githubProjects.length && (
+        <p className="small" role="status" style={{ color: 'var(--ink-muted)', padding: '32px 0' }}>
+          Loading projects…
         </p>
       )}
 
       {status !== 'loading' && githubProjects.length === 0 && (
-        <div className="glass-surface empty-work-card">
-          <span className="small" style={{ color: 'var(--accent)' }}>
-            {status === 'error' ? 'GitHub Sync Unavailable' : 'GitHub Connected'}
-          </span>
-          <p
-            style={{
-              fontSize: 'clamp(18px, 1.8vw, 28px)',
-              letterSpacing: '-0.03em',
-              maxWidth: '46ch',
-              lineHeight: 1.35,
-            }}
-          >
+        <div className="empty-work-card">
+          <p role="status">
             {status === 'error'
-              ? `Could not load public repositories for @${PROFILE.githubUsername}. Update githubUsername in src/data/portfolio.ts or check your connection.`
-              : `No public repositories found on @${PROFILE.githubUsername} yet. Any new repo you push will appear here automatically.`}
+              ? 'Projects couldn’t load. Try again or view my work on GitHub.'
+              : 'Find my latest work on GitHub.'}
           </p>
-          <a
-            className="pill dark small"
-            href={`https://github.com/${encodeURIComponent(PROFILE.githubUsername)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open GitHub <ArrowUpRight size={16} />
-          </a>
+          <div className="case-links">
+            {status === 'error' && (
+              <button
+                className="pill small"
+                onClick={() => {
+                  setStatus('loading');
+                  setAttempt((a) => a + 1);
+                }}
+              >
+                Try again
+              </button>
+            )}
+            <a
+              className="pill dark small"
+              href={`https://github.com/${encodeURIComponent(PROFILE.githubUsername)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open GitHub <ArrowUpRight size={16} />
+            </a>
+          </div>
         </div>
       )}
 
@@ -142,21 +149,23 @@ export function FeaturedWorkSection({
           const isLiveSite = Boolean(p.playUrl && /^https?:\/\//i.test(p.playUrl));
           return (
             <button
-              className={isLiveSite ? 'project' : 'project project-repo-only'}
+              className="project"
               key={filter + p.id}
+              aria-haspopup="dialog"
+              aria-label={'View ' + p.title + ' project details'}
               onClick={() => onSelectProject(p)}
             >
-              {isLiveSite && p.playUrl ? (
-                <span className="artwork has-live-preview">
-                  <LiveWebsiteFrame url={p.playUrl} title={p.title} />
+              {p.image ? (
+                <span className="artwork">
+                  <img alt="" loading="lazy" decoding="async" src={p.image} />
                 </span>
               ) : (
-                <span className="repo-card-surface">
-                  <span className="repo-card-meta small">
-                    <span>{p.engine}</span>
-                    <span>{p.year}</span>
-                  </span>
-                  <span className="repo-card-summary">{p.summary}</span>
+                <span className="artwork has-live-preview">
+                  {isLiveSite && p.playUrl ? (
+                    <LiveWebsiteFrame url={p.playUrl} title={p.title} />
+                  ) : (
+                    <VirtualCardPreview project={p} />
+                  )}
                 </span>
               )}
               <span className="small">

@@ -49,11 +49,16 @@
   display: flex;
   align-items: center;
   padding: 0 7vw;
-  background: linear-gradient(90deg, rgba(4, 7, 20, 0.78) 0%, rgba(4, 7, 20, 0.5) 26%, transparent 56%);
+  background: linear-gradient(90deg, rgba(4, 7, 20, 0.94) 0%, rgba(4, 7, 20, 0.79) 35%, transparent 61%);
 }
 .flight-note.starboard {
   justify-content: flex-end;
-  background: linear-gradient(-90deg, rgba(4, 7, 20, 0.78) 0%, rgba(4, 7, 20, 0.5) 26%, transparent 56%);
+  background: linear-gradient(
+    -90deg,
+    rgba(4, 7, 20, 0.94) 0%,
+    rgba(4, 7, 20, 0.79) 35%,
+    transparent 61%
+  );
 }
 .flight-copy {
   width: min(44vw, 680px);
@@ -93,14 +98,11 @@
   overflow-wrap: break-word;
 }
 .flight-note:first-child .flight-copy {
-  width: min(42vw, 640px);
+  width: min(43vw, 700px);
   max-width: 100%;
 }
 .flight-note:first-child h2 {
   font-size: clamp(26px, min(4.4vw, 8.2svh), 82px);
-}
-.flight-note:last-child h2 {
-  font-size: clamp(32px, min(6.2vw, 11.5svh), 120px);
 }
 
 .flight-note:not(:first-child) h2 {
@@ -123,12 +125,12 @@
 }
 .flight-note p {
   margin-top: clamp(16px, 3svh, 42px);
-  max-width: 37ch;
+  max-width: min(36ch, 35vw);
   text-wrap: pretty;
   color: #e4e7f8;
   font-size: min(clamp(16px, 1.32vw, 32px), 3.2svh);
-  line-height: 1.35;
-  letter-spacing: -0.032em;
+  line-height: 1.46;
+  letter-spacing: -0.022em;
   transform: translateY(var(--copy-shift));
 }
 .flight-curve {
@@ -189,7 +191,7 @@
 @media (orientation: portrait) {
   .flight-note,
   .flight-note.starboard {
-    padding: 0 7vw max(92px, 13svh);
+    padding: 0 7vw 6svh;
     align-items: flex-end;
     background: linear-gradient(0deg, #030612 0%, #030612f5 30%, #030612bd 44%, transparent 66%);
   }
@@ -207,9 +209,7 @@
   .flight-note:first-child h2 {
     font-size: clamp(26px, min(8.8vw, 6svh), 52px);
   }
-  .flight-note:last-child h2 {
-    font-size: clamp(34px, min(12vw, 9svh), 72px);
-  }
+
   .flight-note:first-child {
     padding-bottom: 6svh;
     background: linear-gradient(0deg, #030612 4%, #030612f7 34%, #030612c9 48%, transparent 67%);
@@ -219,7 +219,8 @@
   }
   .flight-note p {
     font-size: clamp(14px, min(4.1vw, 2.18svh), 24px);
-    max-width: 34ch;
+    max-width: 42ch;
+
     margin-top: 1.14em;
   }
   .flight-label {

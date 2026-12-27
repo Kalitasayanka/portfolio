@@ -55,15 +55,19 @@ export default function App() {
 
   useEffect(() => {
     if (!webgl || nearJourney) return;
+    if (!loading) {
+      setNearJourney(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) setNearJourney(true);
       },
       { rootMargin: '1600px' },
     );
-    observer.observe(end.current!);
+    if (end.current) observer.observe(end.current);
     return () => observer.disconnect();
-  }, [nearJourney, webgl]);
+  }, [nearJourney, webgl, loading]);
 
   function navigate(id: string) {
     setPanel(null);
@@ -89,15 +93,10 @@ export default function App() {
       <Navbar motion onContact={contact} onMenu={() => setPanel('menu')} />
       <main>
         <Ribbon motion paused={!!panel || loading} />
-        <HeroSection
-          motion
-          ready={webgl}
-          setReady={setWebgl}
-          onExplore={() => navigate('story')}
-        />
+        <HeroSection motion ready={webgl} setReady={setWebgl} onExplore={() => navigate('work')} />
         <StorySection
           motion
-          paused={panel === 'reel' || loading}
+          paused={!!panel || loading}
           reelUrls={reelQueue}
           onOpenAbout={() => setPanel('about')}
           onOpenReel={reel}

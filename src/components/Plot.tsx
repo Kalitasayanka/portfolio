@@ -94,20 +94,36 @@ function globe(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
     c.stroke();
   }
   c.rotate(-0.24);
-  c.lineWidth = 1;
+  c.lineWidth = Math.max(1, r * 0.008);
   const end = 2 * Math.PI * build;
   c.beginPath();
   c.ellipse(0, 0, 1.19 * r, 0.43 * r, 0, 0, end);
   c.stroke();
+
+  // Secondary counter-tilted telemetry ring with phase nodes
+  c.save();
+  c.rotate(0.46);
+  c.globalAlpha = 0.36;
+  c.setLineDash([r * 0.04, r * 0.055]);
   c.beginPath();
-  c.arc(
-    Math.cos(end + t * 3) * 1.19 * r,
-    Math.sin(end + t * 3) * 0.43 * r,
-    r * 0.047 * build,
-    0,
-    2 * Math.PI,
-  );
+  c.ellipse(0, 0, 1.32 * r, 0.56 * r, 0, 0, end);
+  c.stroke();
+  c.restore();
+
+  const satAngle = end + t * 3;
+  const sx = Math.cos(satAngle) * 1.19 * r;
+  const sy = Math.sin(satAngle) * 0.43 * r;
+  c.beginPath();
+  c.arc(sx, sy, r * 0.047 * build, 0, 2 * Math.PI);
   c.fill();
+
+  // Subtle velocity halo around orbiting satellite node
+  c.save();
+  c.globalAlpha = 0.28;
+  c.beginPath();
+  c.arc(sx, sy, r * 0.11 * build, 0, 2 * Math.PI);
+  c.stroke();
+  c.restore();
 }
 
 export function Plot({ index }: { index?: number }) {

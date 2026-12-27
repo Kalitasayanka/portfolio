@@ -1,30 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
-import { fetchGitHubProjects } from '../utils/githubProjects';
 import './loading.css';
-
-const LOCAL_IMAGES = [
-  './images/marks.webp',
-  './images/marks-square.webp',
-  './images/marks-portrait.webp',
-  './images/showreel-core.webp',
-];
-
-function preloadImage(src: string): Promise<void> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img.decode().catch(() => {}).finally(resolve);
-      } else {
-        resolve();
-      }
-    };
-    img.onerror = () => resolve();
-    img.src = src;
-  });
-}
 
 interface LoadingScreenProps {
   heroReady: boolean;
@@ -38,7 +14,7 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
   const [exiting, setExiting] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
 
-  // Preload fonts, images, lazy 3D chunks, and GitHub Featured Work in parallel.
+  // The hero already requests the correct responsive poster. Keep below-fold work off the critical path.
   useEffect(() => {
     let cancelled = false;
     const tasks: { name: string; run: Promise<unknown> }[] = [
@@ -46,21 +22,13 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
         name: 'Loading typography',
         run: document.fonts ? document.fonts.ready : Promise.resolve(),
       },
-      ...LOCAL_IMAGES.map((src) => ({
-        name: 'Decoding visuals',
-        run: preloadImage(src),
-      })),
       {
         name: 'Warming up 3D hero',
         run: import('./HeroCanvas').catch(() => null),
       },
       {
-        name: 'Preloading 3D core',
+        name: 'Preloading 3D journey',
         run: import('./TunnelJourney').catch(() => null),
-      },
-      {
-        name: 'Syncing GitHub work',
-        run: fetchGitHubProjects(PROFILE.githubUsername).catch(() => null),
       },
     ];
 
@@ -83,7 +51,7 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
         setAssetsDone(true);
         setTimedOut(true);
       }
-    }, 4800);
+    }, 1800);
 
     return () => {
       cancelled = true;
@@ -96,8 +64,8 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
     if (!assetsDone || (!heroReady && !timedOut)) return;
     setProgress(100);
     setLabel('Ready');
-    const startExit = window.setTimeout(() => setExiting(true), 220);
-    const finish = window.setTimeout(() => onDone(), 780);
+    const startExit = window.setTimeout(() => setExiting(true), 80);
+    const finish = window.setTimeout(() => onDone(), 620);
     return () => {
       window.clearTimeout(startExit);
       window.clearTimeout(finish);

@@ -4,6 +4,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PROFILE } from '../data/portfolio';
@@ -11,6 +13,7 @@ import { DieCutStickers, type DieCutStickersHandle } from './DieCutStickers';
 import { FlightNotes, animateNotes } from './FlightNotes';
 import { randomStream } from '../utils/seed';
 import { corridor } from './Corridor';
+import { buildAstronaut, buildHorizon } from './Astronaut';
 import './journey.css';
 
 interface TunnelJourneyProps {
@@ -168,7 +171,10 @@ function buildEngineCore(isMobile: boolean) {
   // Ring 2 — Middle cobalt gyro ring
   const midRing = new THREE.Group();
   midRing.add(new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.042, 14, 120), cobaltGlow));
-  const midBand = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.072, 10, 120, Math.PI * 0.42), titanium);
+  const midBand = new THREE.Mesh(
+    new THREE.TorusGeometry(2.08, 0.072, 10, 120, Math.PI * 0.42),
+    titanium,
+  );
   const midBand2 = midBand.clone();
   midBand2.rotation.z = Math.PI;
   midRing.add(midBand, midBand2);
@@ -177,7 +183,10 @@ function buildEngineCore(isMobile: boolean) {
   // Ring 3 — Inner razor aqua optical ring
   const innerRing = new THREE.Group();
   innerRing.add(new THREE.Mesh(new THREE.TorusGeometry(1.66, 0.022, 12, 110), aquaGlow));
-  const innerArc = new THREE.Mesh(new THREE.TorusGeometry(1.74, 0.036, 10, 48, Math.PI * 0.35), brightMetal);
+  const innerArc = new THREE.Mesh(
+    new THREE.TorusGeometry(1.74, 0.036, 10, 48, Math.PI * 0.35),
+    brightMetal,
+  );
   const innerArc2 = innerArc.clone();
   innerArc2.rotation.z = Math.PI;
   innerRing.add(innerArc, innerArc2);
@@ -211,8 +220,9 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const w0 = canvas.clientWidth || window.innerWidth;
     const h0 = canvas.clientHeight || window.innerHeight;
 
+    const mobileAA = matchMedia('(max-width:820px), (pointer:coarse)').matches;
     const context = canvas.getContext('webgl2', {
-      antialias: false,
+      antialias: mobileAA,
       powerPreference: 'high-performance',
     });
     if (!context || !context.getExtension('EXT_color_buffer_float')) {
@@ -229,12 +239,12 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const renderer = new THREE.WebGLRenderer({
       context,
       canvas,
-      antialias: false,
+      antialias: mobileAA,
       powerPreference: 'high-performance',
     });
     renderer.setPixelRatio(
       isMobile
-        ? Math.min(window.devicePixelRatio, 0.9, Math.sqrt(550000 / Math.max(1, w0 * h0)))
+        ? Math.min(window.devicePixelRatio, 1.65, Math.sqrt(880000 / Math.max(1, w0 * h0)))
         : Math.min(window.devicePixelRatio, 1.35, Math.sqrt(1550000 / Math.max(1, w0 * h0))),
     );
     renderer.setSize(w0, h0, false);
@@ -260,6 +270,14 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.18, 0.34, 0.78);
     composer.addPass(bloomPass);
+    const antialiasPass = new ShaderPass(FXAAShader);
+    const updateTexelSize = (w: number, h: number) =>
+      antialiasPass.uniforms.resolution.value.set(
+        1 / (w * renderer.getPixelRatio()),
+        1 / (h * renderer.getPixelRatio()),
+      );
+    updateTexelSize(w0, h0);
+    composer.addPass(antialiasPass);
     composer.addPass(new OutputPass());
 
     // Sculpted cinematic studio lighting
@@ -280,27 +298,13 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     const core = buildEngineCore(isMobile);
     scene.add(core.root);
 
-    // Stage 1 subtle optical framing ring behind the core
-    const horizonGeo = new THREE.TorusGeometry(3.75, 0.032, 14, 128);
-    const horizonMat = new THREE.MeshBasicMaterial({
-      color: 0xaabaff,
-      transparent: true,
-      opacity: 0.7,
-    });
-    const horizonRing = new THREE.Mesh(horizonGeo, horizonMat);
-    horizonRing.position.set(0, 0, -2.5);
-    scene.add(horizonRing);
-
-    const haloGeo = new THREE.RingGeometry(3.86, 4.02, 128);
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: 0x3ce8ff,
-      transparent: true,
-      opacity: 0.28,
-      side: THREE.DoubleSide,
-    });
-    const horizonHalo = new THREE.Mesh(haloGeo, haloMat);
-    horizonHalo.position.copy(horizonRing.position);
-    scene.add(horizonHalo);
+    const pilot = buildAstronaut(isMobile);
+    const horizon = buildHorizon();
+    scene.add(pilot.root, horizon);
+    const signal = new THREE.Vector3();
+    const palm = new THREE.Object3D();
+    palm.position.set(2.13, 1.26, 0.26);
+    pilot.root.add(palm);
 
     // Stage 2: Background architectural trusses (reusing Corridor.ts cleanly)
     const passage = corridor();
@@ -319,7 +323,14 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       opacity: 0,
     });
     const shardField = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
-    const shardData: { theta: number; phi: number; radius: number; speed: number; spin: number; scale: number }[] = [];
+    const shardData: {
+      theta: number;
+      phi: number;
+      radius: number;
+      speed: number;
+      spin: number;
+      scale: number;
+    }[] = [];
     for (let i = 0; i < shardCount; i++) {
       // Golden-angle spiral distribution for an organic mathematical shell
       const tNorm = (i + 0.5) / shardCount;
@@ -380,20 +391,20 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
     scene.add(pulseGroup);
 
     // Ambient crisp starfield
-    const starCount = 150;
+    const starCount = isMobile ? 850 : 1550;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       starPos[i * 3] = (random() - 0.5) * 44;
       starPos[i * 3 + 1] = (random() - 0.5) * 32;
-      starPos[i * 3 + 2] = -random() * 82 + 12;
+      starPos[i * 3 + 2] = -random() * 39 - 6;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     const starMat = new THREE.PointsMaterial({
       color: 0xdce8ff,
-      size: 0.085,
+      size: 0.074,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.65,
     });
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
@@ -417,7 +428,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
 
       const h = sticky.offsetHeight;
       const rise = Math.max(0, rect.top);
-      // Wait until the 3D section enters cleanly below "From code to crystal." before unfolding.
+      // Wait until the 3D section enters cleanly below "From code to orbit." before unfolding.
       targetArrival = 1 - Math.min(1, rise / (h * 0.68));
       inView = rect.top < h * 0.92 && rect.bottom > -140;
     };
@@ -444,6 +455,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       composer.setSize(w, h);
+      updateTexelSize(w, h);
     };
     const vv = window.visualViewport;
     if (vv) vv.addEventListener('resize', onResize);
@@ -504,19 +516,14 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
 
       // Phase weights across the 4 chapters
       const introW = 1 - smoothstep(0.11, 0.24, currentP);
-      const explodeW =
-        smoothstep(0.16, 0.34, currentP) * (1 - smoothstep(0.66, 0.84, currentP));
-      const tunnelW =
-        smoothstep(0.14, 0.26, currentP) * (1 - smoothstep(0.7, 0.82, currentP));
-      const waveW =
-        smoothstep(0.36, 0.52, currentP) * (1 - smoothstep(0.78, 0.9, currentP));
-      const pulseW =
-        smoothstep(0.66, 0.74, currentP) * (1 - smoothstep(0.84, 0.92, currentP));
+      const explodeW = smoothstep(0.16, 0.34, currentP) * (1 - smoothstep(0.66, 0.84, currentP));
+      const tunnelW = smoothstep(0.14, 0.26, currentP) * (1 - smoothstep(0.7, 0.82, currentP));
+      const waveW = smoothstep(0.36, 0.52, currentP) * (1 - smoothstep(0.78, 0.9, currentP));
+      const pulseW = smoothstep(0.66, 0.74, currentP) * (1 - smoothstep(0.84, 0.92, currentP));
       const finaleW = smoothstep(0.81, 0.91, currentP);
-      const aurora =
-        smoothstep(0.32, 0.5, currentP) * (1 - smoothstep(0.58, 0.72, currentP));
+      const aurora = smoothstep(0.32, 0.5, currentP) * (1 - smoothstep(0.58, 0.72, currentP));
 
-      passage.update(currentP, t, tunnelW * 0.52, pulseW, aurora);
+      passage.update(currentP, t, tunnelW * 0.4, pulseW, aurora);
       drawNotes(currentP, smoothstep(0.62, 1, arrival));
 
       const finOp = smoothstep(0.859, 0.939, currentP);
@@ -538,36 +545,64 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       const settle = smoothstep(0.32, 0.96, arrival);
       const pop = 0.72 + 0.28 * easeArrive;
 
-      // Subtle framing ring positioned opposite the opening copy
-      const sideOffset = camera.aspect <= 1 ? 0 : Math.min(4.8, 2.75 * camera.aspect) * settle;
-      horizonRing.position.x = horizonHalo.position.x = -sideOffset * introW;
-      horizonRing.visible = horizonHalo.visible = introW > 0.01;
-      horizonMat.opacity = introW * easeArrive * 0.72;
-      haloMat.opacity = introW * easeArrive * 0.34;
-      horizonRing.rotation.y = horizonHalo.rotation.y = Math.sin(t * 0.42) * 0.45 + smoothPtr.x * 0.16;
-      horizonRing.rotation.x = horizonHalo.rotation.x = -0.22 + smoothPtr.y * 0.1;
-      const ringScale = (camera.aspect <= 1 ? 0.9 : Math.min(1.02, camera.aspect * 0.56)) * pop;
-      horizonRing.scale.setScalar(ringScale + smoothstep(0.06, 0.26, currentP) * 1.4);
-      horizonHalo.scale.copy(horizonRing.scale);
+      const portrait = camera.aspect <= 1;
+      const release = smoothstep(0.107, 0.255, currentP);
+      const pilotScale = portrait
+        ? Math.min(0.59, camera.aspect * 1.07)
+        : Math.min(1.02, camera.aspect * 0.566);
+      const scale = pilotScale * (0.1 + 0.9 * smoothstep(0.02, 0.87, arrival)) * (1 - release * 0.47);
+      const sway = Math.sin(t * 0.71);
+      pilot.root.visible = release < 1;
+      horizon.visible = pilot.root.visible;
+      if (pilot.root.visible) {
+        pilot.root.scale.setScalar(scale);
+        pilot.root.rotation.set(
+          -0.07 + smoothPtr.y * 0.07,
+          0.1 + smoothPtr.x * 0.12 + release * 0.54,
+          -0.23 + 0.054 * sway - 0.42 * release,
+        );
+        pilot.root.position.set(
+          (portrait ? -0.14 : -1.82 * camera.aspect) * settle +
+            (portrait ? 0.06 : 0.1) * smoothPtr.x -
+            release * (portrait ? 4.6 : camera.aspect * 4),
+          (portrait ? 1.21 : 0.1) * settle + 0.085 * sway + 0.1 * smoothPtr.y + release * 1.7,
+          -release * 2.2,
+        );
+        pilot.update(t, smoothPtr.x, smoothPtr.y, release);
+        palm.getWorldPosition(signal);
+        // The astronaut drifts away independently once the object is released.
+        signal.x += release * (portrait ? 4.6 : camera.aspect * 4);
+        signal.z += release * 2.2;
+        signal.y -= release * 0.85;
+        horizon.material.uniforms.aspect.value = camera.aspect;
+        horizon.material.uniforms.opacity.value = 1 - release;
+        horizon.material.uniforms.offset.value = 0.22 * release + smoothPtr.y * 0.022 + currentP * 0.51;
+      }
 
-      // Core spatial positioning (leans right/left opposite FlightNotes, then centers for finale)
-      const mobileScale = camera.aspect <= 1 ? 0.58 : Math.min(1.05, camera.aspect * 0.68);
-      core.root.scale.setScalar(
-        Math.max(0.0001, pop) * mobileScale * (1 - finaleW * 0.28),
+      // The satellite leaves the astronaut's palm and becomes the next chapter.
+      const mobileScale = portrait
+        ? Math.min(0.58, 0.97 * camera.aspect)
+        : Math.min(1.05, camera.aspect * 0.68);
+      const coreScale = pop * mobileScale * (1 - finaleW * 0.28);
+      core.root.scale.setScalar(THREE.MathUtils.lerp(0.199 * pilotScale, coreScale, release));
+      const orbitSide = 1 - 2 * smoothstep(0.34, 0.46, currentP) + 2 * smoothstep(0.57, 0.7, currentP);
+      const targetX = portrait ? 0 : 2.09 * camera.aspect * orbitSide * (1 - finaleW);
+      const targetY = portrait ? 1.43 * (1 - finaleW) : 0.1 * waveW;
+      core.root.position.set(
+        THREE.MathUtils.lerp(signal.x, targetX + smoothPtr.x * 0.22, release),
+        THREE.MathUtils.lerp(
+          signal.y + 0.07 * Math.cos(2 * t),
+          targetY + smoothPtr.y * 0.16 + 0.12 * Math.sin(t * 1.2),
+          release,
+        ),
+        THREE.MathUtils.lerp(signal.z, 0, release),
       );
-      const targetX =
-        camera.aspect <= 1
-          ? 0
-          : -Math.min(3.35, 1.88 * camera.aspect) * introW * settle +
-            Math.sin((currentP - 0.17) * Math.PI * 3.1) * 1.45 * (1 - introW) * (1 - finaleW);
-      const targetY =
-        (camera.aspect <= 1 ? 1.05 * introW * settle + 0.9 * (1 - introW) * (1 - finaleW) : 0) +
-        Math.sin(t * 1.2) * 0.12 +
-        waveW * 0.42;
-      core.root.position.x = targetX + smoothPtr.x * 0.22;
-      core.root.position.y = targetY + smoothPtr.y * 0.16;
       coreGlowLight.position.copy(core.root.position);
-      coreGlowLight.intensity = 22 + Math.sin(t * 2.8) * 6 + pulseW * 18;
+      coreGlowLight.intensity = THREE.MathUtils.lerp(
+        1.7 * pilotScale,
+        22 + Math.sin(t * 2.8) * 6 + pulseW * 18,
+        release,
+      );
 
       // Explode / reassemble animation
       const pulseBeat = 1 + Math.sin(t * 2.6) * 0.055 + Math.hypot(smoothPtr.x, smoothPtr.y) * 0.08;
@@ -601,7 +636,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       core.innerRing.rotation.x = t * 0.44 + currentP * 4.2;
 
       // Orbiting GPU compute shard field
-      const shardAlpha = Math.max(explodeW * 0.92, waveW * 0.55);
+      const shardAlpha = Math.max(explodeW * 0.63, waveW * 0.41);
       shardField.visible = shardAlpha > 0.02;
       shardMat.opacity = shardAlpha;
       if (shardField.visible) {
@@ -666,7 +701,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
       camera.position.z += (camZ - camera.position.z) * (1 - Math.exp(-dt * 4.6));
       camera.position.x = Math.sin(t * 0.36) * 0.3 + smoothPtr.x * 0.42;
       camera.position.y = 0.28 + waveW * 1.1 + Math.cos(t * 0.32) * 0.16 + smoothPtr.y * 0.24;
-      camera.lookAt(core.root.position.x * 0.28, core.root.position.y * 0.18, 0);
+      camera.lookAt(core.root.position.x * 0.14 * release, core.root.position.y * 0.08 * release, 0);
 
       canvas.style.opacity = String(1 - finOp * 0.68);
       if (isMobile) {
@@ -699,6 +734,7 @@ export default function TunnelJourney({ onSupport }: TunnelJourneyProps) {
           for (const mat of [object.material].flat()) mat.dispose();
         }
       });
+      antialiasPass.dispose();
       bloomPass.dispose();
       envTarget.dispose();
       pmrem.dispose();
