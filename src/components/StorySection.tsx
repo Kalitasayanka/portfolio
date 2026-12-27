@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plot } from './Plot';
 import { WaveText } from './Motion';
-import { ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
-import { PROFILE } from '../data/portfolio';
+import { Volume2, VolumeX } from 'lucide-react';
+import { PROFILE, SKILLS } from '../data/portfolio';
 import { getYouTubeEmbedUrl } from './Panels';
 
 export function StorySection({
   motion,
   paused = false,
   reelUrls,
-  onOpenAbout,
   onOpenReel,
 }: {
   motion: boolean;
   paused?: boolean;
   reelUrls: string[];
-  onOpenAbout: () => void;
   onOpenReel: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -66,19 +64,39 @@ export function StorySection({
   return (
     <section className="story section" id="story" tabIndex={-1}>
       <div className="story-text">
-        <h2>
-          <WaveText text="Worlds made" />
-          <br />
-          <WaveText text="to play." />
-        </h2>
-        <div>
-          <p>
-            I’m an indie game developer and student at IIT Madras. I build procedural maps, write
-            gameplay systems in C++ and use CUDA to move heavy calculations onto the GPU.
+        <div className="story-lead">
+          <h2>
+            <WaveText text="Worlds made" />
+            <br />
+            <WaveText text="to play." />
+          </h2>
+          <p className="small story-meta">
+            {PROFILE.fullName} &nbsp;·&nbsp; {PROFILE.university} &nbsp;·&nbsp;{' '}
+            {PROFILE.availability}
           </p>
-          <button className="pill dark small" onClick={onOpenAbout}>
-            About me <ArrowUpRight size={17} />
-          </button>
+        </div>
+        <div className="story-body">
+          <div className="story-copy">
+            <p>
+              I’m an indie game developer and student at {PROFILE.university}, building procedural
+              maps, rich 3D environments, and tactile gameplay systems built to feel responsive at
+              every frame.
+            </p>
+            <p>
+              Specializing in <strong>Unreal Engine 5</strong>, <strong>Unity</strong>, and{' '}
+              <strong>Blender</strong>, I architect performance-critical systems in{' '}
+              <strong>C++</strong> and <strong>C#</strong> and offload heavy world-generation and
+              simulation workloads onto the GPU with <strong>CUDA</strong>.
+            </p>
+          </div>
+          <div className="story-skills" aria-label="Technical disciplines">
+            {SKILLS.map((skill) => (
+              <div className="story-skill" key={skill.group}>
+                <h3>{skill.group}</h3>
+                <p>{skill.items.join(' · ')}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       <div className="reel-cover-wrap" ref={cover}>

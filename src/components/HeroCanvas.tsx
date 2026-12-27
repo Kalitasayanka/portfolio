@@ -297,7 +297,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       last = now;
       time += dt;
       lastFocus.copy(focus);
-      focus.lerp(mouse, 1 - Math.exp(-dt * 5.5));
+      focus.lerp(mouse, 1 - Math.exp(-dt * 12.5));
       gyro.lerp(gyroTarget, 1 - Math.exp(-dt * 11));
       const tiltMag = Math.min(1, gyro.length());
       charge += ((held ? 1 : 0) - charge) * (1 - Math.exp(-dt * (held ? 3.2 : 5.5)));
@@ -342,8 +342,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         const px = curX - focus.x * w,
           py = curY - focus.y * h;
         const distance = Math.hypot(px, py);
-        const proximity = Math.max(0, 1 - distance / (size * 0.86 + 2.4));
-        const force = held ? -Math.min(90, distance * 26) : hover ? proximity * (main ? 10 : 26) : 0;
+        const proximity = Math.max(0, 1 - distance / (size * 1.18 + 3.4));
+        const force = held ? -Math.min(90, distance * 26) : hover ? proximity * (main ? 28 : 68) : 0;
         const inv = 1 / Math.max(0.2, distance);
 
         // Responsive phone gyroscope tilt gravity (moves briskly toward the tilted edge).
@@ -359,14 +359,14 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         velocity.x += dt * (px * inv * force - py * inv * charge * 13);
         velocity.y += dt * (py * inv * force + px * inv * charge * 13);
         if (hover) {
-          velocity.x += swipeX * proximity * (main ? 0.25 : 1.6);
-          velocity.y += swipeY * proximity * (main ? 0.25 : 1.6);
-          d.angVel.x -= swipeY * proximity * (main ? 0.2 : 0.9);
-          d.angVel.y += swipeX * proximity * (main ? 0.2 : 0.9);
-          d.angVel.z += (swipeY - swipeX) * proximity * (main ? 0.12 : 0.6);
+          velocity.x += swipeX * proximity * (main ? 0.9 : 3.6);
+          velocity.y += swipeY * proximity * (main ? 0.9 : 3.6);
+          d.angVel.x -= swipeY * proximity * (main ? 0.45 : 1.9);
+          d.angVel.y += swipeX * proximity * (main ? 0.45 : 1.9);
+          d.angVel.z += (swipeY - swipeX) * proximity * (main ? 0.3 : 1.25);
         }
 
-        const springK = (main ? 3.0 : 2.1) * (1 - 0.55 * tiltMag);
+        const springK = (main ? 2.6 : 1.75) * (1 - 0.55 * tiltMag);
         velocity.addScaledVector(offset, -springK * dt);
         velocity.multiplyScalar(Math.exp(-3.4 * dt));
         offset.addScaledVector(velocity, dt);

@@ -178,7 +178,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
           ctx.save();
           ctx.translate(drawX, drawY);
           ctx.rotate(angle);
-          ctx.strokeStyle = `rgba(33, 71, 234, ${aFinal.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(15, 82, 255, ${aFinal.toFixed(3)})`;
           ctx.lineWidth = 1.05;
           // Crisp asymmetric '+' reticle (long forward tick points toward cursor like a compass!)
           ctx.beginPath();
@@ -231,36 +231,36 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
             x: w * flowX(0.0, 0.14),
             y: h * (0.28 + 0.18 * Math.sin(flowX(0.0, 0.14) * Math.PI * 2.1 + 0.2)),
             r: maxSide * (0.58 + 0.06 * Math.sin(t * 0.45)),
-            col: [33, 71, 234], // royal cobalt
-            a: 0.165,
+            col: [15, 82, 255], // studio cerulean ultramarine
+            a: 0.135,
           },
           {
             x: w * flowX(0.42, 0.125),
             y: h * (0.48 + 0.20 * Math.sin(flowX(0.42, 0.125) * Math.PI * 1.9 + 1.8)),
             r: maxSide * (0.62 + 0.07 * Math.cos(t * 0.4 + 0.9)),
-            col: [116, 146, 255], // airy periwinkle
-            a: 0.185,
+            col: [14, 165, 233], // fresh sky-cerulean wash
+            a: 0.145,
           },
           {
             x: w * flowX(0.84, 0.15),
             y: h * (0.64 + 0.18 * Math.sin(flowX(0.84, 0.15) * Math.PI * 2.2 + 3.4)),
             r: maxSide * (0.54 + 0.07 * Math.sin(t * 0.52 + 1.7)),
-            col: [56, 206, 238], // aqua mist
-            a: 0.14,
+            col: [45, 212, 191], // soft seafoam mint mist
+            a: 0.115,
           },
           {
             x: w * flowX(1.24, 0.115),
             y: h * (0.74 + 0.16 * Math.sin(flowX(1.24, 0.115) * Math.PI * 1.8 + 4.6)),
             r: maxSide * (0.56 + 0.06 * Math.cos(t * 0.42)),
-            col: [94, 104, 242], // soft indigo-violet
-            a: 0.135,
+            col: [99, 102, 241], // iris highlight
+            a: 0.11,
           },
           {
             x: w * flowX(1.62, 0.135),
             y: h * (0.38 + 0.19 * Math.sin(flowX(1.62, 0.135) * Math.PI * 2.0 + 2.5)),
             r: maxSide * (0.5 + 0.06 * Math.sin(t * 0.48)),
-            col: [28, 62, 212], // sapphire anchor
-            a: 0.105,
+            col: [56, 189, 248], // crisp azure
+            a: 0.095,
           },
         ];
 
@@ -274,7 +274,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
           const a1 = a0 * 0.42;
           g.addColorStop(0, `rgba(${l.col[0]}, ${l.col[1]}, ${l.col[2]}, ${a0.toFixed(4)})`);
           g.addColorStop(0.46, `rgba(${l.col[0]}, ${l.col[1]}, ${l.col[2]}, ${a1.toFixed(4)})`);
-          g.addColorStop(1, 'rgba(245, 245, 247, 0)');
+          g.addColorStop(1, 'rgba(246, 244, 239, 0)');
           ctx.fillStyle = g;
           ctx.fillRect(0, 0, w, h);
         }
@@ -284,18 +284,18 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
         const sx0 = (sweepPos - 0.5) * w;
         const sx1 = (sweepPos + 0.5) * w;
         const current = ctx.createLinearGradient(sx0, h * 0.5, sx1, h * 0.5);
-        current.addColorStop(0, 'rgba(116, 146, 255, 0)');
-        current.addColorStop(0.46, `rgba(92, 138, 255, ${(0.06 * visibility).toFixed(4)})`);
-        current.addColorStop(0.54, `rgba(74, 206, 240, ${(0.05 * visibility).toFixed(4)})`);
-        current.addColorStop(1, 'rgba(116, 146, 255, 0)');
+        current.addColorStop(0, 'rgba(14, 165, 233, 0)');
+        current.addColorStop(0.46, `rgba(15, 82, 255, ${(0.05 * visibility).toFixed(4)})`);
+        current.addColorStop(0.54, `rgba(45, 212, 191, ${(0.045 * visibility).toFixed(4)})`);
+        current.addColorStop(1, 'rgba(14, 165, 233, 0)');
         ctx.fillStyle = current;
         ctx.fillRect(0, 0, w, h);
 
         // Soft whisper spotlight following pointer on open paper
         if (presence > 0.02 && smoothPx > -100) {
           const ptrGlow = ctx.createRadialGradient(smoothPx, smoothPy, 0, smoothPx, smoothPy, 235);
-          ptrGlow.addColorStop(0, `rgba(33, 71, 234, ${(0.055 * presence * visibility).toFixed(4)})`);
-          ptrGlow.addColorStop(1, 'rgba(245, 245, 247, 0)');
+          ptrGlow.addColorStop(0, `rgba(15, 82, 255, ${(0.05 * presence * visibility).toFixed(4)})`);
+          ptrGlow.addColorStop(1, 'rgba(246, 244, 239, 0)');
           ctx.fillStyle = ptrGlow;
           ctx.beginPath();
           ctx.arc(smoothPx, smoothPy, 235, 0, Math.PI * 2);
@@ -312,7 +312,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
           ctx.font = '500 8.5px "Plex Mono", monospace';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'bottom';
-          ctx.fillStyle = `rgba(33, 71, 234, ${(0.28 * Math.min(1, moveEnergy * 2) * presence * visibility).toFixed(3)})`;
+          ctx.fillStyle = `rgba(15, 82, 255, ${(0.28 * Math.min(1, moveEnergy * 2) * presence * visibility).toFixed(3)})`;
           ctx.fillText(`${cx},${cy}`, smoothPx + 14, smoothPy - 12);
         }
 
@@ -348,7 +348,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
             ctx.save();
             ctx.translate(drawX, drawY);
             ctx.rotate(rot);
-            ctx.strokeStyle = `rgba(33, 71, 234, ${(Math.min(0.75, 0.28 + boost) * visibility).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(15, 82, 255, ${(Math.min(0.75, 0.28 + boost) * visibility).toFixed(3)})`;
             const arm = 4.5 + boost * 3.5;
             ctx.beginPath();
             ctx.moveTo(-arm, 0);
@@ -373,10 +373,10 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
           for (let i = 0; i < CHAPTERS.length; i++) {
             const cy = railY0 + i * railGap;
             const isActive = i === activeIdx;
-            const a = (isActive ? 0.72 : 0.22) * visibility;
+            const a = (isActive ? 0.78 : 0.22) * visibility;
             ctx.fillStyle = isActive
-              ? `rgba(33, 71, 234, ${a.toFixed(3)})`
-              : `rgba(80, 86, 110, ${a.toFixed(3)})`;
+              ? `rgba(15, 82, 255, ${a.toFixed(3)})`
+              : `rgba(92, 99, 122, ${a.toFixed(3)})`;
             ctx.fillText(CHAPTERS[i].label, pad - 5, cy);
           }
 
@@ -384,14 +384,14 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
           const lineTop = h * 0.32;
           const lineBottom = h * 0.68;
           const lineX = Math.round(w - pad) + 0.5;
-          ctx.strokeStyle = `rgba(17, 20, 33, ${(0.08 * visibility).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(22, 24, 34, ${(0.09 * visibility).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(lineX, lineTop);
           ctx.lineTo(lineX, lineBottom);
           ctx.stroke();
 
-          ctx.strokeStyle = `rgba(33, 71, 234, ${(0.72 * visibility).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(2, 132, 199, ${(0.76 * visibility).toFixed(3)})`;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(lineX, lineTop);
@@ -412,7 +412,7 @@ export function Ribbon({ motion, paused }: { motion: boolean; paused: boolean })
           continue;
         }
         const sy = rp.y - smoothY;
-        ctx.strokeStyle = `rgba(33, 71, 234, ${(rp.life * rp.life * 0.2 * journeyFade).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(15, 82, 255, ${(rp.life * rp.life * 0.2 * journeyFade).toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(rp.x, sy, rp.r, 0, Math.PI * 2);

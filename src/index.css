@@ -13,12 +13,12 @@
   src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
 }
 :root {
-  --paper: #f5f5f7;
-  --ink: #111421;
-  --accent: #2147ea;
-  --highlight: var(--accent);
-  --hover: #cbd6ff;
-  --light: #e6e6ea;
+  --paper: #f6f4ef;
+  --ink: #161822;
+  --accent: #0f52ff;
+  --highlight: #0284c7;
+  --hover: #d7e8ff;
+  --light: #ffffff;
   --gutter: 4.7vw;
   --head: clamp(22px, 4.15svh, 58px);
   --button: clamp(44px, 3.4vw, 62px);
@@ -26,7 +26,7 @@
   --display: 'Inter Variable', sans-serif;
   --bg-light: var(--paper);
   --ink-dark: var(--ink);
-  --ink-muted: #505158;
+  --ink-muted: #5c637a;
   color: var(--ink);
   background: var(--paper);
   font-family: 'Inter Variable', Arial, sans-serif;
@@ -316,7 +316,7 @@ h1 > span {
 }
 .screen-back {
   z-index: -2;
-  background: radial-gradient(ellipse at 52% 47%, #272933, #131419 66%, #0c0d11);
+  background: radial-gradient(ellipse at 52% 47%, #212638, #121521 66%, #0b0d14);
 }
 .playground,
 .playground canvas {

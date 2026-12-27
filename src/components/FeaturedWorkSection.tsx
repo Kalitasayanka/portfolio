@@ -42,10 +42,6 @@ function LiveWebsiteFrame({ url, title }: { url: string; title: string }) {
           opacity: loaded ? 1 : 0,
         }}
       />
-      <span className="live-pill">
-        <i />
-        Live site
-      </span>
     </span>
   );
 }

@@ -20,12 +20,12 @@ function scan(index: number) {
       c.scale(-1, 1);
     }
     const step = h / rows.length;
-    c.fillStyle = '#f5f5f7';
+    c.fillStyle = '#f6f4ef';
     c.fillRect(0, 0, w, h);
     // A dimensioned grid and edge trace precede the colour pass.
     const line = Math.max(1, w / 840);
     c.lineWidth = line;
-    c.strokeStyle = '#2545ef40';
+    c.strokeStyle = '#0f52ff38';
     c.beginPath();
     for (let x = step * 2; x < w; x += step * 2) {
       c.moveTo(x, 0);
@@ -37,7 +37,7 @@ function scan(index: number) {
     }
     c.stroke();
     c.beginPath();
-    c.strokeStyle = '#2545ef';
+    c.strokeStyle = '#0f52ff';
     c.lineWidth = line * 2;
     c.moveTo(0, line);
     c.lineTo(w * ease(clamp(t * 3.85)), line);
@@ -51,9 +51,9 @@ function scan(index: number) {
       const band = Math.ceil((i + 1) * step) - y;
       c.clearRect(0, y, x, band);
       if (p > 0 && p < 1) {
-        c.fillStyle = blue ? '#2545ef' : '#a5b8ff';
+        c.fillStyle = blue ? '#0f52ff' : '#38bdf8';
         c.fillRect(x, y, width * w * Math.sin(p * Math.PI) * 0.68, band);
-        c.fillStyle = '#2545ef';
+        c.fillStyle = '#0f52ff';
         c.fillRect(x, y, line * 1.5, band);
       }
     });
@@ -66,8 +66,8 @@ function globe(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
   const r = 0.408 * Math.min(w, h);
   c.translate(w / 2, h / 2);
   c.rotate(-0.32 + t * 0.45);
-  c.strokeStyle = '#2444ee';
-  c.fillStyle = '#2444ee';
+  c.strokeStyle = '#0f52ff';
+  c.fillStyle = '#0284c7';
   const build = ease(clamp(t * 1.74));
   const spin = phase + t * 4.35;
   const rows = 48;
@@ -134,22 +134,35 @@ export function Plot({ index }: { index?: number }) {
     if (!ctx) return;
     const draw = index === undefined ? globe : scan(index);
     let frame = 0,
-      last = -1,
+      last = 0,
       lastTime = 0,
+      scanProgress = 0,
       active = false;
+    const isScan = index !== undefined;
     const update = (now: number) => {
       frame = 0;
       const dt = Math.min(0.05, Math.max(0.001, (now - (lastTime || now)) / 1000));
       lastTime = now;
       const { top, height } = canvas.getBoundingClientRect();
-      const target =
-        index === undefined
-          ? clamp((innerHeight - top) / (innerHeight + height))
-          : clamp((innerHeight - top) / Math.min(innerHeight * 0.46, height * 0.93));
-      const t =
-        last < 0 ? target : last + (target - last) * (1 - Math.exp(-dt * 6.0));
-      const settled = Math.abs(target - t) < 0.0007;
-      const finalT = settled ? target : t;
+      let t = 0;
+      let settled = false;
+      if (isScan) {
+        if (active) {
+          scanProgress = Math.min(1, scanProgress + dt / (0.82 + (index! % 2) * 0.09));
+          t = ease(scanProgress);
+          settled = scanProgress >= 1;
+        } else {
+          scanProgress = 0;
+          t = 0;
+          settled = true;
+        }
+      } else {
+        const target = clamp((innerHeight - top) / (innerHeight + height));
+        t = last + (target - last) * (1 - Math.exp(-dt * 5.8));
+        settled = Math.abs(target - t) < 0.0007;
+        if (settled) t = target;
+      }
+      const finalT = t;
       const dpr = Math.min(2, devicePixelRatio);
       const w = Math.round(canvas.clientWidth * dpr);
       const h = Math.round(canvas.clientHeight * dpr);
@@ -174,16 +187,21 @@ export function Plot({ index }: { index?: number }) {
       ([entry]) => {
         active = entry.isIntersecting;
         if (active) {
+          if (isScan) scanProgress = 0;
+          else last = 0;
           window.addEventListener('scroll', queue, { passive: true });
           queue();
-        } else window.removeEventListener('scroll', queue);
+        } else {
+          window.removeEventListener('scroll', queue);
+          if (isScan) scanProgress = 0;
+          else last = 0;
+        }
       },
-      { rootMargin: '100px' },
+      { rootMargin: '60px' },
     );
     const resize = new ResizeObserver(queue);
     resize.observe(canvas);
     observer.observe(canvas);
-    update(performance.now());
     return () => {
       observer.disconnect();
       resize.disconnect();

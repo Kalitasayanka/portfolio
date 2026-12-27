@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
-import { PROFILE, SKILLS, type Project } from '../data/portfolio';
+import { PROFILE, type Project } from '../data/portfolio';
 import { Socials } from './FooterSection';
 import { VirtualSystemWindow } from './VirtualProjectRunner';
 
-export type Panel = 'menu' | 'about' | 'contact' | 'reel' | Project;
+export type Panel = 'menu' | 'contact' | 'reel' | Project;
 
 export function getYouTubeId(url: string): string | null {
   try {
@@ -494,27 +494,6 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
               ))}
             </nav>
             <Socials />
-          </>
-        )}
-        {panel === 'about' && (
-          <>
-            <h2>{PROFILE.fullName}</h2>
-            <div className="small availability">{PROFILE.availability}</div>
-            <p>
-              I’m a game developer and student at {PROFILE.university}. I specialize in{' '}
-              <strong>Unreal Engine 5</strong>, <strong>Unity</strong>, and <strong>Blender</strong> —
-              building procedural maps, rich 3D environments, and performance-critical gameplay systems
-              using <strong>C++</strong>, <strong>C#</strong>, and <strong>CUDA</strong>.
-            </p>
-            {SKILLS.map((skill) => (
-              <div key={skill.group}>
-                <h3>{skill.group}</h3>
-                <p>{skill.items.join(' · ')}</p>
-              </div>
-            ))}
-            <button className="pill dark small" onClick={() => onChange('contact')}>
-              Let’s talk <ArrowUpRight size={16} />
-            </button>
           </>
         )}
         {panel === 'reel' && <ReelQueueModal urls={reelUrls} />}

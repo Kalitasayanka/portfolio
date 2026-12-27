@@ -98,7 +98,6 @@ export default function App() {
           motion
           paused={!!panel || loading}
           reelUrls={reelQueue}
-          onOpenAbout={() => setPanel('about')}
           onOpenReel={reel}
         />
         <FeaturedWorkSection motion onSelectProject={setPanel} />

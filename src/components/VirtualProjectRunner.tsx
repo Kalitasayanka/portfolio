@@ -113,10 +113,6 @@ export function VirtualCardPreview({ project }: { project: Project }) {
           </span>
         </span>
       )}
-      <span className="live-pill">
-        <i />
-        {isWebLive ? 'Virtual Run' : 'Virtual VM'}
-      </span>
     </span>
   );
 }
@@ -227,7 +223,7 @@ export function VirtualSystemWindow({
             className={mode === 'vm' ? 'vm-tab active' : 'vm-tab'}
             onClick={() => setMode('vm')}
           >
-            <Terminal size={11} /> {session?.kind === 'web-live' ? 'Virtual Run' : 'Virtual VM'}
+            <Terminal size={11} /> Preview
           </button>
           <button
             type="button"

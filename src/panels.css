@@ -759,11 +759,11 @@ textarea:focus {
 
 /* Solid dialog surfaces keep content separate from the animated page. */
 .panel:not(.reel-panel) {
-  background: #f6f7fb;
+  background: #fbfaf7;
   scroll-padding-block: 62px 20px;
   color: var(--ink);
   overflow-wrap: anywhere;
-  box-shadow: 0 25px 80px -24px #03092385;
+  box-shadow: 0 25px 80px -24px #0b112860;
 }
 .panel .menu-title {
   font: 500 14px/1.25 var(--font-mono);

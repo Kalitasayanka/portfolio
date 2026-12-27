@@ -1,5 +1,6 @@
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fall-ease: cubic-bezier(0.18, 1.24, 0.34, 1);
 }
 .sr-only {
   position: absolute;
@@ -58,43 +59,7 @@
   overflow: visible;
   pointer-events: none;
   z-index: 2;
-  color: var(--accent);
-}
-.build-trace {
-  grid-area: 2/1;
-  justify-self: start;
-  align-self: start;
-  margin: clamp(14px, 1.5vw, 22px);
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border-radius: 99px;
-  font: 500 9.5px/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  color: rgba(215, 226, 255, 0.72);
-  background: rgba(12, 16, 30, 0.42);
-  border: 1px solid rgba(116, 146, 255, 0.24);
-  pointer-events: none;
-  z-index: 2;
-  animation: link-in 0.8s 0.25s var(--ease) both;
-}
-.build-trace i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #6c8eff;
-  box-shadow: 0 0 8px rgba(108, 142, 255, 0.9);
-  transition: background 0.45s var(--ease), box-shadow 0.45s var(--ease);
-}
-.build-trace.ready i {
-  background: #46f0b4;
-  box-shadow: 0 0 9px rgba(70, 240, 180, 0.95);
-}
-@media (max-width: 680px) {
-  .build-trace {
-    display: none;
-  }
+  color: rgba(15, 82, 255, 0.72);
 }
 .hud-orbit-spin {
   transform-origin: 0px 0px;
@@ -168,9 +133,12 @@ nav button:hover svg {
 }
 .animated
   :is(
-    .story-text h2,
-    .story-text > div,
+    .story-lead h2,
+    .story-meta,
+    .story-copy p,
+    .story-skill,
     .work-head,
+    .filters,
     .bridge h2,
     .project,
     .foot-head,
@@ -178,10 +146,10 @@ nav button:hover svg {
     .foot-bottom
   ) {
   opacity: 0;
-  transform: translateY(28px) scale(0.985);
+  transform: translate3d(0, 26px, 0) scale(0.985);
   transition:
-    opacity 0.85s var(--ease) var(--card-stagger, 0ms),
-    transform 1.1s var(--ease) var(--card-stagger, 0ms);
+    opacity 0.78s var(--ease) var(--item-stagger, var(--card-stagger, 0ms)),
+    transform 0.96s var(--fall-ease) var(--item-stagger, var(--card-stagger, 0ms));
 }
 .animated .project:hover {
   transition-delay: 0ms;
@@ -195,9 +163,9 @@ nav button:hover svg {
   pointer-events: none;
   opacity: 0;
   background-image:
-    linear-gradient(90deg, transparent 0%, rgba(120, 152, 255, 0.42) 50%, transparent 100%),
-    linear-gradient(to right, rgba(120, 152, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(120, 152, 255, 0.08) 1px, transparent 1px);
+    linear-gradient(90deg, transparent 0%, rgba(15, 82, 255, 0.26) 50%, transparent 100%),
+    linear-gradient(to right, rgba(14, 165, 233, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 165, 233, 0.08) 1px, transparent 1px);
   background-size: 42% 100%, 28px 28px, 28px 28px;
   background-repeat: no-repeat, repeat, repeat;
   transform: translateX(-115%);
@@ -218,8 +186,7 @@ nav button:hover svg {
     transform: translateX(135%);
   }
 }
-/* Staggered construction cadence for section body blocks and footer columns */
-.animated .story-text > div > *,
+/* Staggered construction cadence for footer columns */
 .animated .foot-cols > div {
   opacity: 0;
   transform: translateY(16px);
@@ -227,34 +194,32 @@ nav button:hover svg {
     opacity 0.75s var(--ease),
     transform 0.95s var(--ease);
 }
-.animated .story-text > div.revealed > *,
 .animated .foot-cols.revealed > div {
   opacity: 1;
   transform: none;
 }
-.animated .story-text > div.revealed > *:nth-child(2),
 .animated .foot-cols.revealed > div:nth-child(2) {
   transition-delay: 0.1s;
 }
 .animated .foot-cols.revealed > div:nth-child(3) {
   transition-delay: 0.2s;
 }
-.animated :is(.story-text h2, .work-head h2, .bridge h2) {
+.animated :is(.story-lead h2, .work-head h2, .bridge h2) {
   position: relative;
 }
-.animated :is(.story-text h2, .work-head h2, .bridge h2)::after {
+.animated :is(.story-lead h2, .work-head h2, .bridge h2)::after {
   content: '';
   display: block;
   width: clamp(48px, 7vw, 120px);
   height: 2px;
   margin-top: 16px;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--accent), rgba(37, 69, 239, 0.14));
+  background: linear-gradient(90deg, var(--accent), rgba(15, 82, 255, 0.14));
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 1.05s 0.18s var(--ease);
 }
-.animated :is(.story-text h2, .bridge h2).revealed::after,
+.animated :is(.story-lead h2, .bridge h2).revealed::after,
 .animated .work-head.revealed h2::after {
   transform: scaleX(1);
 }
@@ -263,7 +228,8 @@ nav button:hover svg {
     .revealed,
     .project:focus-visible,
     .work-head:focus-within,
-    .story-text > div:focus-within,
+    .story-lead:focus-within,
+    .story-body:focus-within,
     .foot-head:focus-within,
     .foot-cols:focus-within,
     .foot-bottom:focus-within
@@ -313,6 +279,20 @@ nav button:hover svg {
   top: 42%;
   transform: translateY(-50%);
 }
+/* Smooth stage focus isolation so each viewport scroll stage lands cleanly without overlap */
+.animated .stage-solo:not(.stage-active):not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.stage-solo {
+  transition: opacity 0.45s var(--ease);
+}
+.animated .stage-solo:is(.stage-active, :focus-within),
+.stage-solo:is(.stage-active, :focus-within) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .bridge {
   position: relative;
   z-index: 2;
@@ -320,8 +300,18 @@ nav button:hover svg {
   overflow: hidden;
   display: flex;
   align-items: center;
-  min-height: max(65svh, 46vw);
-  padding: 4vw var(--gutter) 9vw;
+  min-height: 100svh;
+  padding: 0 var(--gutter);
+}
+.bridge::before {
+  content: '';
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(15, 82, 255, 0.18), rgba(2, 132, 199, 0.06) 65%, transparent);
+  pointer-events: none;
 }
 .bridge h2 {
   font-size: clamp(58px, 10.4vw, 300px);
@@ -376,12 +366,11 @@ nav button:hover svg {
 }
 @media (max-width: 700px) {
   .bridge {
-    align-items: flex-start;
-    padding-top: max(80px, 12vw);
-    min-height: max(74svh, calc(105vw + 100px));
+    align-items: center;
+    padding-top: 0;
+    min-height: 100svh;
   }
 }
-.animated .about-panel .panel-body,
 .animated .contact-panel .panel-body,
 .animated .case-text {
   animation: link-in 0.85s var(--ease) both;
