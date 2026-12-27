@@ -560,26 +560,12 @@ header.past-register + main .register:not(:has(:focus-visible)) {
     0 12px 24px -14px rgba(17, 20, 33, 0.26);
 }
 
-/* Disable heavy multi-channel SVG backdrop displacement & canvas drop-shadow on touch/mobile GPUs for smooth 60 FPS scrolling */
+.animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, nav button, .skip-flight):active {
+  transform: perspective(560px) scale(0.982);
+}
+
+/* Keep WebGL canvas drop-shadow off on mobile GPUs without toning down crystal liquid-glass controls */
 @media (hover: none), (pointer: coarse), (max-width: 840px) {
-  .animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, nav button, .skip-flight),
-  .pill,
-  .menu,
-  .dark,
-  .controls .pill,
-  .register button,
-  .brand,
-  .glass-surface,
-  .reel-audio-toggle,
-  .case-browser-bar,
-  input,
-  textarea {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-  .animated :is(.pill, .menu, .brand, .back, .close, .address button, .reel-controls button, .topics button, .filters button, .register button, .case-browser-open, nav button, .skip-flight) {
-    background: rgba(255, 255, 255, 0.22);
-  }
   .playground canvas {
     filter: none;
   }
