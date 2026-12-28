@@ -1,4 +1,3 @@
-import { mode, chooseMotion, type Mode } from './motionPreference';
 import { reducedMotion } from './motionPreference';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -645,14 +644,6 @@ export function Panels({ panel, gallery, onChange, journey, reelUrls, onNavigate
                 </button>
               ))}
             </nav>
-            <label className="motion-mode micro">
-              Motion{' '}
-              <select defaultValue={mode} onChange={(e) => chooseMotion(e.target.value as Mode)}>
-                <option value="auto">System</option>
-                <option value="full">Full</option>
-                <option value="reduce">Reduced</option>
-              </select>
-            </label>
             <Socials />
           </>
         )}
