@@ -31,11 +31,21 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [gallery, setGallery] = useState<Project[]>([]);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [webgl, setWebgl] = useState(false);
-  const [nearJourney, setNearJourney] = useState(false);
+  const [heroStatus, setHeroStatus] = useState<'pending' | 'ready' | 'unsupported'>('pending');
+  const [journeyReady, setJourneyReady] = useState(false);
+  const [workReady, setWorkReady] = useState(false);
+  const webgl = heroStatus === 'ready';
+  const allReady =
+    heroStatus !== 'pending' && (heroStatus === 'unsupported' || journeyReady) && workReady;
   const lenis = useRef<Lenis | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const handleLoaded = useCallback(() => setLoading(false), []);
+  const handleHeroSupport = useCallback(
+    (supported: boolean) => setHeroStatus(supported ? 'ready' : 'unsupported'),
+    [],
+  );
+  const handleJourneyReady = useCallback(() => setJourneyReady(true), []);
+  const handleWorkReady = useCallback(() => setWorkReady(true), []);
 
   useEffect(() => {
     const scroll = new Lenis({
@@ -59,7 +69,10 @@ export default function App() {
 
   useEffect(() => {
     if (panel || loading) lenis.current?.stop();
-    else lenis.current?.start();
+    else {
+      lenis.current?.start();
+      requestAnimationFrame(() => lenis.current?.resize());
+    }
   }, [panel, loading]);
 
   // The WebGL scene changes the document height after the browser resolves the initial fragment.
@@ -74,22 +87,8 @@ export default function App() {
     return () => cancelAnimationFrame(frame);
   }, [loading]);
 
-  useEffect(() => {
-    if (!webgl || nearJourney) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setNearJourney(true);
-      },
-      { rootMargin: '2000px' },
-    );
-    if (end.current) observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [nearJourney, webgl]);
-
   function navigate(id: string) {
     setPanel(null);
-    if (id === 'journey') setNearJourney(true);
     requestAnimationFrame(() => {
       const target = document.getElementById(id);
       if (!target) return;
@@ -105,7 +104,7 @@ export default function App() {
 
   return (
     <div className="animated">
-      {loading && <LoadingScreen heroReady={webgl} onDone={handleLoaded} />}
+      {loading && <LoadingScreen heroReady={allReady} onDone={handleLoaded} />}
       <Motion journey={webgl} />
       <GlassElements motion />
       <PointerWake />
@@ -117,7 +116,12 @@ export default function App() {
         onMenu={() => setPanel('menu')}
       />
       <main>
-        <HeroSection motion ready={webgl} setReady={setWebgl} onExplore={() => navigate('story')} />
+        <HeroSection
+          motion
+          ready={webgl}
+          setReady={handleHeroSupport}
+          onExplore={() => navigate('story')}
+        />
         <StorySection
           muted={muted}
           motion
@@ -127,14 +131,15 @@ export default function App() {
         />
         <FeaturedWorkSection
           motion
+          onReady={handleWorkReady}
           onSelectProject={(p, list) => {
             setGallery(list);
             setPanel(p);
           }}
         />
         <TransitionRibbon />
-        <div id="journey" ref={end} className={webgl ? 'journey-slot' : ''} tabIndex={-1}>
-          {!webgl && (
+        <div id="journey" ref={end} className={heroStatus !== 'unsupported' ? 'journey-slot' : ''} tabIndex={-1}>
+          {heroStatus === 'unsupported' && (
             <div className="flight-fallback">
               <img src="./images/orbit.webp" alt="An astronaut floating above Earth" />
               <p>
@@ -143,11 +148,11 @@ export default function App() {
               </p>
             </div>
           )}
-          {!loading && !webgl && <OrbitFallback />}
-          {webgl && nearJourney && (
-            <SceneBoundary onSupport={setWebgl}>
+          {!loading && heroStatus === 'unsupported' && <OrbitFallback />}
+          {webgl && (
+            <SceneBoundary onSupport={handleHeroSupport}>
               <Suspense fallback={null}>
-                <TunnelJourney onSupport={setWebgl} />
+                <TunnelJourney onSupport={handleHeroSupport} onReady={handleJourneyReady} />
               </Suspense>
             </SceneBoundary>
           )}

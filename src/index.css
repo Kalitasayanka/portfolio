@@ -458,14 +458,6 @@ h1 > span {
   outline-offset: 4px;
 }
 
-/* Hidden SVG colorless optical meniscus refraction filter */
-.page-lens-defs {
-  position: fixed;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
 /* Neutral controls share a single fill and move with the pointer. */
 .animated
   :is(

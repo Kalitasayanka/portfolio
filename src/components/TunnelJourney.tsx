@@ -23,7 +23,13 @@ import { flightScene } from './FlightScene';
 const ease = (a: number, b: number, t: number) => T.MathUtils.smoothstep(t, a, b);
 const mix = T.MathUtils.lerp;
 
-export default function TunnelJourney({ onSupport }: { onSupport: (supported: boolean) => void }) {
+export default function TunnelJourney({
+  onSupport,
+  onReady,
+}: {
+  onSupport: (supported: boolean) => void;
+  onReady?: () => void;
+}) {
   const ref = useRef<HTMLElement>(null);
   const stickers = useRef<DieCutStickersHandle>(null);
   useEffect(() => {
@@ -397,13 +403,6 @@ export default function TunnelJourney({ onSupport }: { onSupport: (supported: bo
       schedule();
     });
     view.observe(sticky);
-    // Prepare the initial materials before the tablet crosses the viewport edge.
-    let warm = 0;
-    if ('requestIdleCallback' in window)
-      warm = window.requestIdleCallback(() => {
-        if (!shown && !document.hidden && !gl?.isContextLost())
-          void renderer.compileAsync(scene, camera);
-      });
     const resize = new ResizeObserver(measure);
     resize.observe(footer);
     resize.observe(sticky);
@@ -419,8 +418,17 @@ export default function TunnelJourney({ onSupport }: { onSupport: (supported: bo
     reduced.addEventListener('change', measure);
     canvas.addEventListener('webglcontextrestored', schedule);
     measure();
+    // Pre-compile WebGL shaders and render an initial warm frame behind the loader so scrolling never hitches.
+    let disposed = false;
+    const warmFrame = requestAnimationFrame(() => {
+      if (disposed || gl.isContextLost()) return;
+      renderer.compile(scene, camera);
+      render(performance.now());
+      onReady?.();
+    });
     return () => {
-      if (warm) window.cancelIdleCallback(warm);
+      disposed = true;
+      cancelAnimationFrame(warmFrame);
       cancelAnimationFrame(frame);
       resize.disconnect();
       view.disconnect();
@@ -446,7 +454,7 @@ export default function TunnelJourney({ onSupport }: { onSupport: (supported: bo
       composer.dispose();
       renderer.dispose();
     };
-  }, [onSupport]);
+  }, [onSupport, onReady]);
   return (
     <section ref={ref} className="journey-section">
       <a className="skip-flight" href="#contact">

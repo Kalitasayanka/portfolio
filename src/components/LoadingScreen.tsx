@@ -7,19 +7,49 @@ interface LoadingScreenProps {
   onDone: () => void;
 }
 
+const SITE_IMAGES = [
+  './images/marks.webp',
+  './images/marks-portrait.webp',
+  './images/marks-square.webp',
+  './images/orbit.webp',
+  './images/tiffy.webp',
+  './images/letter.webp',
+  './images/chipset.webp',
+  './images/flower.webp',
+  './images/studio.webp',
+];
+
+function preloadImage(src: string) {
+  return new Promise<void>((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => null).finally(resolve);
+      } else {
+        resolve();
+      }
+    };
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+
 export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
   const [progress, setProgress] = useState(8);
   const [assetsDone, setAssetsDone] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
 
-  // The hero already requests the correct responsive poster. Keep below-fold work off the critical path.
+  // Preload all fonts, WebGL scenes, and section artwork upfront before revealing the page.
   useEffect(() => {
     let cancelled = false;
-    const tasks = [
+    const tasks: Promise<unknown>[] = [
       document.fonts.ready,
       import('./HeroCanvas'),
-      document.querySelector<HTMLImageElement>('.poster')?.decode(),
+      import('./TunnelJourney'),
+      Promise.resolve(document.querySelector<HTMLImageElement>('.poster')?.decode()),
+      ...SITE_IMAGES.map(preloadImage),
     ];
     let finished = 0;
     for (const task of tasks) {
@@ -28,19 +58,19 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
         .then(() => {
           if (cancelled) return;
           finished++;
-          const next = Math.round(8 + (82 * finished) / tasks.length);
+          const next = Math.round(8 + (84 * finished) / tasks.length);
           setProgress((previous) => Math.max(previous, next));
           if (finished === tasks.length) setAssetsDone(true);
         });
     }
 
-    // Hard safety cap so slow networks or browsers without WebGL never hang forever.
+    // Hard safety cap so slow networks or offline browsers never hang indefinitely.
     const safety = window.setTimeout(() => {
       if (!cancelled) {
         setAssetsDone(true);
         setTimedOut(true);
       }
-    }, 1800);
+    }, 12000);
 
     return () => {
       cancelled = true;
@@ -48,14 +78,24 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
     };
   }, []);
 
-  // Once assets are decoded and HeroCanvas reports ready (or safety cap elapses), smoothly exit.
+  // Once assets, GitHub work, and both WebGL scenes are compiled/rendered, paint 2 frames then exit.
   useEffect(() => {
     if (!assetsDone || (!heroReady && !timedOut)) return;
     setProgress(100);
     const reduced = reducedMotion.matches;
-    const startExit = window.setTimeout(() => setExiting(true), reduced ? 0 : 520);
-    const finish = window.setTimeout(() => onDone(), reduced ? 0 : 1450);
+    let raf1 = 0;
+    let raf2 = 0;
+    let startExit = 0;
+    let finish = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        startExit = window.setTimeout(() => setExiting(true), reduced ? 0 : 420);
+        finish = window.setTimeout(() => onDone(), reduced ? 0 : 1350);
+      });
+    });
     return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
       window.clearTimeout(startExit);
       window.clearTimeout(finish);
     };

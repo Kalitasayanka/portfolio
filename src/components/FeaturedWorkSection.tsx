@@ -49,9 +49,11 @@ function LiveWebsiteFrame({ url, title }: { url: string; title: string }) {
 
 export function FeaturedWorkSection({
   onSelectProject,
+  onReady,
 }: {
   motion: boolean;
   onSelectProject: (p: Project, list: Project[]) => void;
+  onReady?: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState('ALL');
@@ -63,15 +65,19 @@ export function FeaturedWorkSection({
   useEffect(() => {
     let active = true;
     const handle = PROFILE.githubUsername;
-    fetchGitHubProjects(handle).then(({ projects, error }) => {
-      if (!active) return;
-      if (!error) setGithubProjects(projects);
-      setStatus(error ? 'error' : 'ready');
-    });
+    fetchGitHubProjects(handle)
+      .then(({ projects, error }) => {
+        if (!active) return;
+        if (!error) setGithubProjects(projects);
+        setStatus(error ? 'error' : 'ready');
+      })
+      .finally(() => {
+        if (active) onReady?.();
+      });
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, onReady]);
 
   const categories =
     githubProjects.length > 0
@@ -175,11 +181,11 @@ export function FeaturedWorkSection({
             >
               {p.cover ? (
                 <span className="artwork">
-                  <img loading="lazy" src={p.cover} alt="" />
+                  <img loading="eager" decoding="async" src={p.cover} alt="" />
                 </span>
               ) : p.image ? (
                 <span className="artwork">
-                  <img alt="" loading="lazy" decoding="async" src={p.image} />
+                  <img alt="" loading="eager" decoding="async" src={p.image} />
                 </span>
               ) : (
                 <span className="artwork has-live-preview">
