@@ -1,3 +1,4 @@
+import { OrbitFallback } from './components/FlightFinale';
 import { PointerWake } from './components/PointerWake';
 import { reducedMotion } from './components/motionPreference';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -60,6 +61,18 @@ export default function App() {
     if (panel || loading) lenis.current?.stop();
     else lenis.current?.start();
   }, [panel, loading]);
+
+  // The WebGL scene changes the document height after the browser resolves the initial fragment.
+  useEffect(() => {
+    if (loading || !location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    const frame = requestAnimationFrame(() => {
+      lenis.current?.resize();
+      lenis.current?.scrollTo(target, { immediate: true, force: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading]);
 
   useEffect(() => {
     if (!webgl || nearJourney) return;
@@ -130,6 +143,7 @@ export default function App() {
               </p>
             </div>
           )}
+          {!loading && !webgl && <OrbitFallback />}
           {webgl && nearJourney && (
             <SceneBoundary onSupport={setWebgl}>
               <Suspense fallback={null}>
@@ -146,6 +160,8 @@ export default function App() {
           gallery={gallery}
           journey={webgl}
           reelUrls={reelQueue}
+          muted={muted}
+          onSound={() => setMuted((m) => !m)}
           onChange={setPanel}
           onNavigate={navigate}
         />

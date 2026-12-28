@@ -30,12 +30,26 @@ export function flightScene() {
    float spin=smoothstep(.525,.64,t)*(1.-smoothstep(.698,.739,t));
    float blue=smoothstep(.693,.756,t)*(1.-smoothstep(.856,.914,t));
    vec3 color=vec3(.00016);
+   // Pull the blue corridor back into a physical screen, with the pilot still
+   // rendered in front. The pedestal and bezel leave together after impact.
+   float reveal=smoothstep(.756,.813,t);
+   float depart=smoothstep(.857,.900,t);
+   float roll=(1.-smoothstep(.738,.814,t))*smoothstep(.69,.73,t)*1.82;
+   float angle=roll+sin(reveal*3.14159)*.115;
+   vec2 screen=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
+   screen.y-=depart*2.5;
+   float w=min(aspect*mix(.91,.85,smoothstep(.77,1.33,aspect)),1.46);
+   vec2 frame=mix(vec2(max(aspect,1.)*2.45),vec2(w,w*.596),reveal);
+   vec2 box=abs(screen)-frame;
+   float dist=max(box.x,box.y);
+   float border=.04*w;
+   vec2 ray=mix(mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*p,screen/(frame.y+.001),reveal);
    if(power+blue>.001){
-     vec2 xy=abs(p);
+     vec2 xy=abs(ray);
      float extent=max(.001,max(xy.x,xy.y));
      float side=step(xy.x,xy.y);
      float depth=1.42/extent;
-     vec2 uv=vec2(mix(p.y,p.x,side)/extent,depth+travel);
+     vec2 uv=vec2(mix(ray.y,ray.x,side)/extent,depth+travel);
      float aa=min(.12,fwidth(uv.y)*.48);
      float fog=exp(-.063*depth);
      vec2 tile=fract(uv*vec2(1.5,1.))-.5;
@@ -67,14 +81,28 @@ export function flightScene() {
      float strip=abs(mod(uv.y+.83,2.95)-1.47);
      wall+=vec3(.49,.67,1.)*(halo(strip,8.)*.81+line(strip,.08,aa)*2.)*(1.-side);
      wall+=vec3(.02,.07,.37)*halo(trim,9.);
-     color+=blue*wall*min(1.,fog+.06);
+     float pane=1.-smoothstep(-.004,.004,dist);
+     vec3 chassis=vec3(.001,.001,.002)+vec3(.012,.009,.024)*halo(dist-border,220.)*reveal;
+     float glow=halo(max(dist,0.),5./w);
+     chassis+=vec3(.003,.003,.068)*glow*step(border,dist);
+     float stem=(1.-smoothstep(.22,.23,abs(screen.x)/w))*step(border,box.y)*step(screen.y,0.)*(1.-smoothstep(.36,.37,box.y/w));
+     chassis+=stem*vec3(.11,.105,.24)*(.3+.7*glow);
+     // Splits branch at different distances from the centre of impact.
+     vec2 impact=screen/w;
+     float dir=atan(impact.y,impact.x);
+     float lengthFromHit=length(impact);
+     float crack=abs(fract(dir*2.55+.18*sin(12.*lengthFromHit+floor(dir*3.)))-.5);
+     float fracture=1.-smoothstep(.002,.012,crack);
+     fracture*=smoothstep(.817,.841,t)*(1.-smoothstep(.847,.88,t))*smoothstep(.04,.34,lengthFromHit);
+     wall+=vec3(.41,.61,.94)*fracture;
+     color+=blue*mix(chassis,wall*min(1.,fog+.06),pane);
    }
    float iris=1.-smoothstep(.65,2.,rad);
    color+=spin*(vec3(.019,.002,.008)*iris+vec3(.25,.09,.19)*exp(-rad*7.));
    float spectrum=smoothstep(.115,.222,t)*(1.-smoothstep(.49,.54,t));
    float ring=rad/(min(aspect,1.96)*.78+.2)-1.+.18*sin(t*11.);
    color+=spectrum*vec3(halo(ring+.015,22.),halo(ring-.018,20.),halo(ring-.06,14.))*.043;
-   float whiteout=halo(t-.716,100.);
+   float whiteout=halo(t-.716,100.)+.105*halo(t-.836,267.);
    color+=whiteout*vec3(1.35,1.52,2.3)*(.74+iris);
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>

@@ -16,7 +16,7 @@ export function flowField() {
   const material = new T.ShaderMaterial({
     uniforms,
     depthWrite: false,
-    depthTest: false,
+    depthTest: true,
     vertexShader: `
       varying vec2 vUv;
       void main(){vUv=uv-.5;gl_Position=vec4(position.xy,1.,1.);}
@@ -52,7 +52,7 @@ export function flowField() {
   });
   const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 100;
   return {
     mesh,
     burst(at: T.Vector2) {
@@ -61,12 +61,17 @@ export function flowField() {
     },
     update(dt: number, mouse: T.Vector2, active: boolean, charge: number, aspect: number) {
       if (active)
-        trail.forEach((v, i) => v.lerp(i ? trail[i - 1] : mouse, 1 - Math.exp(-dt * (i ? 12 : 32))));
+        trail.forEach((v, i) =>
+          v.lerp(i ? trail[i - 1] : mouse, 1 - Math.exp(-dt * (i ? 12 : 32))),
+        );
+      // Skip the transparent wake after both the ripple and pointer tail have settled.
+      mesh.visible = active || uniforms.strength.value > 0.001 || uniforms.age.value < 2;
       uniforms.aspect.value = aspect;
       uniforms.time.value += dt;
       uniforms.age.value += dt;
       uniforms.charge.value = charge;
-      uniforms.strength.value += ((active ? 1 : 0) - uniforms.strength.value) * (1 - Math.exp(-dt * 5));
+      uniforms.strength.value +=
+        ((active ? 1 : 0) - uniforms.strength.value) * (1 - Math.exp(-dt * 5));
     },
   };
 }

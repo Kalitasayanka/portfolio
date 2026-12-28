@@ -18,46 +18,85 @@ export function Navbar({
   useLayoutEffect(() => {
     const header = nav.current!;
     const journey = document.getElementById('journey')!;
+    const footer = document.querySelector('footer')!;
     const brand = header.querySelector<HTMLElement>('.brand')!;
-    let from = 0,
-      to = 0;
-    let bounds: { top: number; bottom: number }[] = [];
+    // Cache document coordinates. Scrolling and the device's opening animation never need a layout read.
+    let end = Infinity,
+      deviceOnBrand = false;
+    let deviceObserver: IntersectionObserver | undefined;
+    let zones: { top: number; bottom: number; media: boolean }[] = [];
     function update() {
-      const flight = scrollY >= from && scrollY < to;
-      header.classList.toggle('in-flight', flight);
-      header.classList.toggle(
-        'over-scene',
-        !flight && bounds.some((rect) => scrollY > rect.top && scrollY < rect.bottom),
-      );
+      const y = scrollY;
+      const atFooter = y >= end;
+      const zone = zones.find((r) => y > r.top && y < r.bottom);
+      header.classList.toggle('at-footer', atFooter);
+      header.classList.toggle('in-flight', !atFooter && (deviceOnBrand || !!zone?.media));
+      header.classList.toggle('over-copy', !atFooter && !deviceOnBrand && !!zone && !zone.media);
     }
     function measure() {
-      const area = journey.getBoundingClientRect();
-      from = journey.classList.contains('journey-slot')
-        ? scrollY + area.top + Math.max(0, area.height - innerHeight) * 0.101
-        : Infinity;
-      to = scrollY + area.bottom - header.offsetTop - 10;
+      const y = scrollY;
+      const top = header.offsetTop,
+        bottom = top + header.offsetHeight,
+        mid = (top + bottom) / 2;
+      // Watch a thin strip under the name. It follows the rotating tablet without
+      // measuring a transformed 3D element in the scroll handler.
+      deviceObserver?.disconnect();
+      const tablet = journey.querySelector('.flight-device');
+      if (tablet) {
+        const bottomInset = Math.max(0, innerHeight - mid - 2);
+        deviceObserver = new IntersectionObserver(
+          ([entry]) => {
+            deviceOnBrand = entry.isIntersecting;
+            update();
+          },
+          { rootMargin: '-' + mid + 'px 0px -' + bottomInset + 'px 0px' },
+        );
+        deviceObserver.observe(tablet);
+      } else deviceOnBrand = false;
+      end = y + footer.getBoundingClientRect().top - bottom - 6;
       const leftEdge = header.offsetLeft + brand.offsetWidth;
-      bounds = [];
+      zones = [];
+      const media = '.stage,.reel-cover-wrap,.artwork,.orbit-fallback,.flight-fallback img';
       document
-        .querySelectorAll(
-          '.stage,.story-copy,.reel-cover-wrap,.project,.foot-cols,.foot-bottom,.story-text h2,.bridge h2,.work-head,.next-page',
+        .querySelectorAll<HTMLElement>(
+          media +
+            ',.introduce,.story-copy,.flight-intro-mobile,.story-text h2,.bridge h2,.work-head,.reel-ticker,.filters,.project-name,.project .small',
         )
         .forEach((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.left > leftEdge) return;
-          bounds.push({
-            top: scrollY + rect.top - header.offsetTop - header.offsetHeight,
-            bottom: scrollY + rect.bottom - header.offsetTop,
+          // Offset coordinates exclude the entrance translation on headings and cards.
+          if (!el.offsetHeight) return;
+          let x = 0,
+            y = 0;
+          for (
+            let parent: HTMLElement | null = el;
+            parent;
+            parent = parent.offsetParent as HTMLElement | null
+          ) {
+            x += parent.offsetLeft;
+            y += parent.offsetTop;
+          }
+          if (x > leftEdge) return;
+          const image = el.matches(media);
+          zones.push({
+            top: y - (image ? mid : bottom - 6),
+            bottom: y + el.offsetHeight - (image ? mid : top + 6),
+            media: image,
           });
         });
       update();
     }
+    const mount = new MutationObserver(measure);
+    mount.observe(journey, { childList: true });
     const observer = new ResizeObserver(measure);
-    document.querySelectorAll('main,#journey,header,body').forEach((el) => observer.observe(el));
+    document
+      .querySelectorAll('main,#journey,header,body,.work,.story,.bridge')
+      .forEach((el) => observer.observe(el));
     measure();
     window.addEventListener('scroll', update, { passive: true });
     return () => {
       observer.disconnect();
+      mount.disconnect();
+      deviceObserver?.disconnect();
       window.removeEventListener('scroll', update);
     };
   }, []);

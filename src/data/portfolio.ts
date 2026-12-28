@@ -46,7 +46,11 @@ export const PROFILE = {
     { label: 'Instagram', href: 'https://www.instagram.com/_sayanka/' },
   ],
   journey: {
-    finalSmall: 'IS YOUR NEXT GAME IDEA READY TO GO WILD?',
+    introduction: [
+      'I start with the way a game feels. How long should a jump hang in the air? What should a player see when they reach the top of a ridge? I sketch the route, then block it out with simple shapes.',
+      'I test those ideas in small prototypes, then build out the terrain, lighting and movement in Unreal Engine and Unity. I play through the same route again to see what changed.',
+    ],
+    finalSmall: 'MATH TURNED INTO MOTION',
     finalBig: ['Let’s work', 'together!'],
   },
 };

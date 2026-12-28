@@ -1,5 +1,5 @@
 import { reducedMotion } from './motionPreference';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -177,13 +177,18 @@ function Contact({ project }: { project?: Project }) {
         ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        onDone('Copied');
+        const before = document.activeElement;
+        (document.querySelector('dialog[open]') ?? document.body).appendChild(ta);
+        try {
+          ta.select();
+          if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+          onDone('Copied');
+        } finally {
+          ta.remove();
+          if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+        }
       } catch {
-        onDone('Copy manually from the field.');
+        onDone('Copy failed. Select the text and copy it manually.');
       }
     }
   }
@@ -224,9 +229,9 @@ function Contact({ project }: { project?: Project }) {
           setDraftCopied('');
           setSendState('sending');
 
-          // Static-host-friendly email relay with 8s timeout so it never hangs on "Sending…".
+          // Static-host-friendly email relay (FormSubmit SMTP handshakes can take >30s on cold starts).
           const controller = new AbortController();
-          const timer = window.setTimeout(() => controller.abort(), 8000);
+          const timer = window.setTimeout(() => controller.abort(), 95000);
           try {
             const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(email)}`, {
               method: 'POST',
@@ -241,6 +246,9 @@ function Contact({ project }: { project?: Project }) {
                 topic,
                 message,
                 _subject: subject,
+                _url: location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+                  ? 'https://kalitasayanka.github.io/portfolio/'
+                  : location.href,
                 _captcha: 'false',
                 _template: 'table',
               }),
@@ -362,7 +370,9 @@ function Contact({ project }: { project?: Project }) {
                   ? 'This form isn’t active yet.'
                   : 'I couldn’t confirm delivery.'}
               </strong>{' '}
-              Your draft is still here. Open it in your email app or copy it to send to {email}.
+              {sendState === 'activate'
+                ? `Open the newest FormSubmit activation email in ${email} (check Spam and open the link in a browser) — or use your email app / copy below.`
+                : `Your draft is still here. Open it in your email app or copy it to send to ${email}.`}
             </p>
             <div className="case-links">
               <a className="pill small" href={draft.mailto}>
@@ -472,16 +482,28 @@ interface Props {
   onChange: (value: Panel | null) => void;
   journey: boolean;
   reelUrls: string[];
+  muted?: boolean;
+  onSound?: () => void;
   onNavigate: (id: string) => void;
 }
-export function Panels({ panel, gallery, onChange, journey, reelUrls, onNavigate }: Props) {
+export function Panels({
+  panel,
+  gallery,
+  onChange,
+  journey,
+  reelUrls,
+  muted,
+  onSound,
+  onNavigate,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [context, setContext] = useState<Project>();
   const initial = useRef(panel);
   const intro =
     initial.current === panel && typeof panel !== 'string' ? panel.cover || panel.image : null;
   const kind = typeof panel === 'string' ? panel : 'case';
-  useEffect(() => {
+  // Close while the dialog is still attached so the browser can restore focus.
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     const art = document.activeElement?.closest('.project')?.querySelector('.artwork');
     if (art && kind === 'case') {
@@ -644,6 +666,11 @@ export function Panels({ panel, gallery, onChange, journey, reelUrls, onNavigate
                 </button>
               ))}
             </nav>
+            {onSound && (
+              <button type="button" className="menu-sound micro" onClick={onSound}>
+                Music: {muted ? 'Off' : 'On'}
+              </button>
+            )}
             <Socials />
           </>
         )}

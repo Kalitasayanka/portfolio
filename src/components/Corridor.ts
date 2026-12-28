@@ -93,12 +93,17 @@ export function corridor() {
   const aqua = new T.Color(0x6de8ff);
   const purple = new T.Color(0xfc315a);
   const lamp = new T.PointLight(0xffaabd, 40, 26, 1.7);
-  root.add(lamp);
+  // Keep the point light registered across scene cuts to reuse one shader variant.
+  lamp.intensity = 0;
   return {
+    lamp,
     root,
     update(progress: number, time: number, fade: number, drive: number, swirl: number) {
       root.visible = fade > 0.005;
-      if (!root.visible) return;
+      if (!root.visible) {
+        lamp.intensity = 0;
+        return;
+      }
       extend(Math.min(maxBays, 4 + Math.floor(Math.max(0, progress - 0.105) * 89)));
       const travel = progress * 183 + time * 6;
       // Rotate by exactly one bay's twist at the repeat boundary.
@@ -116,7 +121,9 @@ export function corridor() {
       steel.opacity = fade;
       lamp.color.copy(lights.color);
       lamp.intensity = fade * (23 + 11 * Math.sin(time * 2));
-      lamp.position.set(1.5 * Math.sin(time), 1.8 * Math.cos(time), -5 - root.position.z);
+      lamp.position
+        .set(1.5 * Math.sin(time), 1.8 * Math.cos(time), -5)
+        .applyQuaternion(root.quaternion);
     },
   };
 }

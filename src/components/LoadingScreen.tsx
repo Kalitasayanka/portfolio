@@ -1,5 +1,5 @@
 import { reducedMotion } from './motionPreference';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import './loading.css';
 
 interface LoadingScreenProps {
@@ -53,8 +53,8 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
     if (!assetsDone || (!heroReady && !timedOut)) return;
     setProgress(100);
     const reduced = reducedMotion.matches;
-    const startExit = window.setTimeout(() => setExiting(true), reduced ? 0 : 295);
-    const finish = window.setTimeout(() => onDone(), reduced ? 0 : 1280);
+    const startExit = window.setTimeout(() => setExiting(true), reduced ? 0 : 520);
+    const finish = window.setTimeout(() => onDone(), reduced ? 0 : 1450);
     return () => {
       window.clearTimeout(startExit);
       window.clearTimeout(finish);
@@ -77,18 +77,49 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
       aria-live="polite"
       aria-label={`Loading portfolio ${progress}%`}
     >
-      <div className="loader-track" aria-hidden="true">
-        <div className="loader-fill" style={{ transform: `scaleX(${progress / 100})` }} />
-      </div>
-      <div className="loader-count" aria-hidden="true">
-        {String(progress)
-          .padStart(3, '0')
-          .split('')
-          .map((digit, i) => (
-            <span key={i}>
-              <span style={{ transform: `translateY(-${Number(digit)}em)` }}>0123456789</span>
-            </span>
-          ))}
+      <BootMark progress={progress} />
+    </div>
+  );
+}
+// A hand-drawn pixel monogram with one independent depth plane per tile.
+const cells = [
+  '01111010001',
+  '10000010010',
+  '10000010100',
+  '01110011000',
+  '00001010100',
+  '00001010010',
+  '11110010001',
+].flatMap((row, y) => [...row].flatMap((v, x) => (v === '1' ? [{ x, y }] : [])));
+
+function BootMark({ progress }: { progress: number }) {
+  return (
+    <div className="boot-mark" aria-hidden="true">
+      <svg viewBox="-2 -2 117 78" fill="none">
+        {cells.map(({ x, y }) => (
+          <g key={x + '-' + y} transform={'translate(' + x * 10 + ' ' + y * 10 + ')'}>
+            <g
+              className="tile"
+              style={
+                {
+                  '--dx': (x - 5) * 14 + 'px',
+                  '--dy': (y - 3) * 16 + 'px',
+                  '--lag': x * 15 + (y % 3) * 26 + 'ms',
+                } as CSSProperties
+              }
+            >
+              <path d="M0 9h9l3 3H3Z" fill="#2838bc" />
+              <path d="M9 0l3 3v9L9 9Z" fill="#8195ff" />
+              <rect width="9" height="9" rx=".7" fill={x < 5 ? '#101321' : '#3545ff'} />
+            </g>
+          </g>
+        ))}
+      </svg>
+      <div className="boot-meter">
+        <i>
+          <b style={{ transform: 'scaleX(' + progress / 100 + ')' }} />
+        </i>
+        <span>{progress}%</span>
       </div>
     </div>
   );

@@ -699,6 +699,22 @@ textarea:focus {
 .reel-steps .current {
   background: #ffffff;
 }
+.menu-sound {
+  display: none;
+}
+@media (max-width: 840px), (max-width: 1024px) and (orientation: portrait) {
+  .menu-sound {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    margin-bottom: 16px;
+    border-radius: 99px;
+    background: rgba(17, 20, 33, 0.08);
+    color: var(--ink);
+  }
+}
 @media (max-width: 700px) {
   .panel:not(.reel-panel) {
     width: calc(100vw - 20px);
@@ -717,8 +733,14 @@ textarea:focus {
   }
   .case-browser-bar {
     height: 52px;
-    padding: 0 54px 0 12px;
-    gap: 8px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .case-browser.fullscreen .case-browser-bar {
+    padding-right: 56px;
+  }
+  .case-browser-dots {
+    display: none;
   }
   .case-browser-open {
     height: 32px;
@@ -868,9 +890,12 @@ textarea:focus {
 .menu-panel nav button {
   min-height: 50px;
 }
+.panel.contact-panel .panel-body {
+  padding: clamp(24px, 3vw, 42px) clamp(26px, 4vw, 56px);
+}
 .panel.contact-panel h2 {
   margin: 0 0 4px;
-  font-size: clamp(40px, 4vw, 58px);
+  font-size: clamp(36px, 3.8vw, 54px);
 }
 .contact-panel .address {
   color: var(--accent);

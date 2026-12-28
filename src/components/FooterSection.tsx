@@ -35,17 +35,20 @@ export function FooterSection({
             <p>
               General enquiries
               <br />
-              <a href={'mailto:' + PROFILE.emails.general}>{PROFILE.emails.general}</a>
+              <a href={'mailto:' + PROFILE.emails.general}>
+                {PROFILE.emails.general.split('@')[0]}
+                <wbr />@{PROFILE.emails.general.split('@')[1]}
+              </a>
             </p>
             <p>{PROFILE.availability}</p>
           </div>
           <div className="write">
             <h2>
-              <Kinetic text="Have a project" />
-              <Kinetic text="in mind?" line={1} />
+              <Kinetic text="Available for" />
+              <Kinetic text="indie collaborations" line={1} />
             </h2>
             <button onClick={onContact}>
-              Let’s talk <ArrowRight strokeWidth={1.5} />
+              Get in touch <ArrowRight strokeWidth={1.5} />
             </button>
           </div>
         </div>

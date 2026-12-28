@@ -1,3 +1,4 @@
+import { FrameBudget } from './FrameBudget';
 import { reducedMotion } from './motionPreference';
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
@@ -14,7 +15,13 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       antialias: true,
       powerPreference: 'high-performance',
     });
-    if (!context || !context.getExtension('EXT_color_buffer_float')) {
+    if (
+      !context ||
+      !(
+        context.getExtension('EXT_color_buffer_float') ||
+        context.getExtension('EXT_color_buffer_half_float')
+      )
+    ) {
       setUnsupported(true);
       onReady(false);
       return;
@@ -71,15 +78,36 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
 
     let isMobileViewport =
       window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
+    function pixelRatio(width: number, height: number) {
+      return Math.min(
+        devicePixelRatio,
+        isMobileViewport ? 1.68 : 1.65,
+        Math.sqrt((isMobileViewport ? 640000 : 2600000) / (width * height)),
+      );
+    }
+    const budget = new FrameBudget();
+    let pixels = 1,
+      stageWidth = 0,
+      stageHeight = 0;
+    function setBuffer() {
+      renderer.setDrawingBufferSize(stageWidth, stageHeight, pixels * budget.scale);
+    }
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = canvas;
-      if (!width || !height) return;
+      if (
+        !width ||
+        !height ||
+        (stageWidth === width && stageHeight === height && pixels === pixelRatio(width, height))
+      )
+        return;
+      stageWidth = width;
+      stageHeight = height;
       camera.aspect = width / height;
       w = Math.min(21, Math.max(9.5, camera.aspect * 9));
       h = w / camera.aspect;
       const vertical = camera.aspect < 1.12;
       const unit = vertical
-        ? Math.min(w * 0.93, h * 0.69)
+        ? Math.min(w * 0.835, h * 0.665)
         : Math.min(
             h * 1.17,
             w / T.MathUtils.lerp(2.25, 2.76, T.MathUtils.smoothstep(camera.aspect, 1.65, 2.52)),
@@ -136,12 +164,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       camera.updateProjectionMatrix();
       isMobileViewport =
         window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
-      renderer.setPixelRatio(
-        isMobileViewport
-          ? Math.min(devicePixelRatio, 1.85, Math.sqrt(850000 / (width * height)))
-          : Math.min(devicePixelRatio, 1.65, Math.sqrt(2600000 / (width * height))),
-      );
-      renderer.setSize(width, height, false);
+      pixels = pixelRatio(width, height);
+      setBuffer();
     };
     const reduced = reducedMotion;
     const observer = new ResizeObserver(() => {
@@ -216,7 +240,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         });
       }
     }
-    // Prompt on platforms that require permission only when the scene is pressed.
+    // Scroll gestures must not trigger an orientation prompt.
     const DOE =
       typeof window !== 'undefined' && 'DeviceOrientationEvent' in window
         ? (DeviceOrientationEvent as unknown as {
@@ -227,7 +251,6 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
 
     function press(e: PointerEvent) {
       if (e.button !== 0 || !e.isPrimary) return;
-      enableGyro();
       point(e);
       canvas.setPointerCapture(e.pointerId);
       held = true;
@@ -254,6 +277,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       mouse.set(0, 0);
     }
     function scatter(e?: MouseEvent) {
+      if (e?.detail) enableGyro();
       if (e?.detail) point(e);
       else mouse.set(0, 0);
       flash = 1;
@@ -312,11 +336,14 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       time = 0,
       last = 0,
       smoothPage = T.MathUtils.clamp(scrollY / innerHeight, 0, 1);
+    const loadingOverlay = document.querySelector('.loader-overlay');
     function tick(now: number) {
+      if (last && budget.sample(now - last)) setBuffer();
       const dt = Math.max(0.001, Math.min(0.053, (now - (last || now)) / 1000));
       last = now;
       const active = !reduced.matches || held || flash > 0.001;
-      if (active && !document.querySelector('.loader-overlay:not(.exiting)')) time += dt;
+      if (active && (!loadingOverlay?.isConnected || loadingOverlay.classList.contains('exiting')))
+        time += dt;
       lastFocus.copy(focus);
       focus.lerp(mouse, 1 - Math.exp(-dt * 12.5));
       gyro.lerp(gyroTarget, 1 - Math.exp(-dt * 11));
@@ -574,6 +601,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         }
       }
 
+      // Front-to-back opaque groups allow early depth rejection of the occluded pieces.
+      for (const p of pieces) p.object.renderOrder = -p.object.position.z;
       shade(camera);
       renderer.render(scene, camera);
       if (active || charge > 0.002) frame = requestAnimationFrame(tick);

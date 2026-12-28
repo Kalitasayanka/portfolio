@@ -78,6 +78,13 @@ header {
   align-items: center;
   justify-content: space-between;
   pointer-events: none;
+  transition:
+    opacity 0.24s,
+    visibility 0.24s;
+}
+header.at-footer {
+  opacity: 0;
+  visibility: hidden;
 }
 header > * {
   pointer-events: auto;
@@ -191,29 +198,13 @@ header > * {
 .menu:hover span {
   transform: rotate(90deg);
 }
-.over-scene .brand {
-  background: var(--paper);
-}
-.over-scene .controls button:not(.pill) {
-  background: #e0e3ed;
-}
-@media (max-width: 740px) {
-  header:before {
-    position: absolute;
-    content: '';
-    inset: -20px -5vw -20px;
-    z-index: -1;
-    opacity: 0;
-    transition: opacity 0.27s;
-    background: linear-gradient(var(--paper) 0 70%, transparent);
-  }
-  header.over-scene:before {
-    opacity: 1;
-  }
+.over-copy .brand:not(:hover, :focus-visible) {
+  opacity: 0;
+  pointer-events: none;
 }
 .in-flight .brand {
   color: white;
-  background: transparent;
+  text-shadow: 0 1px 6px #0009;
 }
 .hero {
   display: grid;
@@ -325,30 +316,63 @@ h1 > span {
 }
 @media (max-width: 840px), (max-width: 1024px) and (orientation: portrait) {
   :root {
-    --head: 18px;
-    --button: 40px;
+    --head: max(10px, env(safe-area-inset-top));
+    --button: 44px;
+    --gutter: 4.5vw;
+  }
+  header {
+    inset: var(--head) var(--gutter) auto;
   }
   .brand {
-    font-size: clamp(14px, 4vw, 20px);
-    padding: 0.36em 0.65em;
-    margin-left: -0.65em;
+    font-size: clamp(17px, 5.4vw, 26px);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    margin-left: -10px;
   }
-  .controls {
-    font-size: 11px;
+  .controls .sound-toggle,
+  .controls .pill {
+    display: none;
+  }
+  .menu {
+    font-size: 0;
+    width: var(--button);
+    padding: 0;
+    background: #e2e4ec;
+    color: var(--ink);
+  }
+  .hero {
+    height: 100svh;
+    min-height: 480px;
+    padding: var(--head) var(--gutter) 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .introduce {
-    margin: calc(var(--button) + clamp(24px, 4.2svh, 52px)) 0 clamp(20px, 3.6svh, 40px);
-    font-size: min(6.35vw, 40px);
+    font-size: clamp(18px, 5.99vw, 37px);
+    margin: calc(var(--button) + 5px) 0 clamp(12px, 3.9vw, 24px);
+  }
+  h1 {
+    line-height: 1.078;
+    font-weight: 440;
+    letter-spacing: -0.045em;
+  }
+  .screen-back,
+  .stage {
+    grid-area: 2/1;
+    border-radius: clamp(10px, 2.6vw, 16px);
   }
   .register {
-    height: clamp(50px, 7.6svh, 76px);
+    grid-area: 3/1;
+    height: calc(45px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .register button {
+    font-size: clamp(11px, 3vw, 13px);
   }
   .register i:nth-of-type(2),
   .register i:nth-of-type(3) {
     display: none;
-  }
-  .hero {
-    height: max(100svh, 520px);
   }
 }
 @media (max-width: 540px), (max-height: 560px) and (orientation: landscape) {
@@ -358,51 +382,62 @@ h1 > span {
     padding: 0;
   }
   .controls .pill {
-    padding: 0 1em;
+    padding: 0 14px;
     gap: 8px;
   }
 }
 @media (max-width: 400px) {
   :root {
-    --button: 36px;
+    --gutter: 4vw;
+    --button: 44px;
   }
   .controls .talk-arrow {
     display: none;
   }
+  .controls .pill {
+    padding: 0 12px;
+  }
   .brand {
-    font-size: 3.95vw;
+    font-size: clamp(17px, 5.4vw, 23px);
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
   :root {
-    --head: 14px;
-    --button: 36px;
-    --gutter: 3.8vw;
+    --head: max(8px, env(safe-area-inset-top));
+    --button: 44px;
+    --gutter: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
   }
   .hero {
-    height: max(100svh, 340px);
+    height: max(100svh, 318px);
+    min-height: 0;
   }
   .introduce {
-    font-size: 2.36vw;
-    margin: 0 0 19px 22vw;
+    font-size: clamp(14px, 2.32vw, 22px);
+    margin: 0 0 10px 25vw;
   }
   .register {
     height: 44px;
   }
-  .controls {
-    font-size: 10px;
-  }
   .brand {
-    font-size: min(2.2vw, 16px);
+    font-size: clamp(13px, 2.38vw, 19px);
+  }
+  .controls .pill,
+  .controls .sound-toggle {
+    display: none;
   }
 }
-@media (max-height: 560px) and (max-width: 590px) and (orientation: landscape) {
-  .introduce {
-    margin: 48px 0 14px;
-    font-size: 3.3vw;
+@media (max-width: 840px), (max-width: 1024px) and (orientation: portrait) {
+  .controls .menu span {
+    font-size: 18px;
+    gap: 0.19em;
   }
-  .brand {
-    font-size: 14px;
+  .menu i {
+    width: 0.32em;
+    height: 0.32em;
+  }
+
+  .stage canvas {
+    touch-action: pan-y pinch-zoom;
   }
 }
 /* Clear liquid-glass focus ring */
@@ -467,6 +502,6 @@ h1 > span {
 }
 .brand {
   transition:
-    color 0.36s,
-    background 0.28s;
+    color 0.18s,
+    opacity 0.17s;
 }

@@ -1,3 +1,4 @@
+import { PROFILE } from '../data/portfolio';
 import { Kinetic } from './Kinetic';
 import { lazy, Suspense } from 'react';
 import { SceneBoundary } from './SceneBoundary';
@@ -16,9 +17,9 @@ export function HeroSection({ motion, ready, setReady, onExplore }: Props) {
     <section id="top" tabIndex={-1} className="hero">
       <div className="introduce">
         <h1>
-          <Kinetic text="I’m a game developer building" />
-          <Kinetic text="interactive 3D worlds with" line={1} />
-          <Kinetic text="Unreal Engine and Unity." line={2} />
+          <Kinetic text={'I’m ' + PROFILE.fullName + ', a game'} />
+          <Kinetic text="developer building 3D worlds" line={1} />
+          <Kinetic text="in Unreal Engine and Unity." line={2} />
         </h1>
       </div>
       <div className="screen-back" aria-hidden="true" />

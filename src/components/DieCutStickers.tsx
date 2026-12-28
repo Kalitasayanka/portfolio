@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { type CSSProperties, forwardRef, useImperativeHandle, useRef } from 'react';
 
 export interface DieCutStickersHandle {
   update: (reveal: number, time: number) => void;
@@ -175,7 +175,7 @@ const badges = [
   ['☺', '#9afb41', -2, 9],
   ['♥', '#ff3957', 89, 24],
   ['✿', '#fa6cff', 96, 82],
-  ['✶', '#e0ff40', 44, 65],
+  ['✶', '#e0ff40', 31, 65],
 ] as const;
 badges.forEach(([icon, fill, x, y], i) =>
   STICKERS.push({
@@ -210,19 +210,44 @@ badges.forEach(([icon, fill, x, y], i) =>
     ),
   }),
 );
+const phoneSlots = [
+  [6, 20],
+  [82, 49],
+  [13, 76],
+  [5, 62],
+  [70, 13],
+  [65, 78],
+  [7, 42],
+  [79, 30],
+  [32, 12],
+  [84, 67],
+  [26, 60],
+  [4, 31],
+  [53, 21],
+  [88, 83],
+  [39, 73],
+];
 export const DieCutStickers = forwardRef<DieCutStickersHandle>(function DieCutStickers(_, ref) {
   const elRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dragOffsets = useRef<{ x: number; y: number }[]>(STICKERS.map(() => ({ x: 0, y: 0 })));
+  const hidden = useRef(false);
   const dragState = useRef<{
     idx: number;
     startX: number;
     startY: number;
     ox: number;
     oy: number;
+    pointer: number;
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
   } | null>(null);
 
   useImperativeHandle(ref, () => ({
     update: (reveal: number, time: number) => {
+      if (reveal === 0 && hidden.current) return;
+      hidden.current = reveal === 0;
       for (let i = 0; i < STICKERS.length; i++) {
         const el = elRefs.current[i];
         if (!el) continue;
@@ -236,7 +261,10 @@ export const DieCutStickers = forwardRef<DieCutStickersHandle>(function DieCutSt
         const bobY = Math.sin(time * 1.7 + item.bobPhase) * 4 * clamped;
         const bobRot = Math.cos(time * 1.3 + item.bobPhase) * 1.8 * clamped;
         const scale = 0.22 + spring * 0.78;
-        const tx = (1 - spring) * item.burstX + drag.x;
+        const tx =
+          (1 - spring) * item.burstX * Math.min(1, innerWidth / 980) +
+          drag.x +
+          Math.sin(time * 0.75 + item.bobPhase) * 5;
         const ty = (1 - spring) * (innerHeight * 0.83 + item.burstY) + bobY + drag.y;
         const rot = item.rotate + bobRot + (1 - spring) * (item.burstX > 0 ? 110 : -110);
 
@@ -256,17 +284,28 @@ export const DieCutStickers = forwardRef<DieCutStickersHandle>(function DieCutSt
             elRefs.current[i] = node;
           }}
           className="diecut-sticker"
-          style={{
-            left: item.baseX,
-            top: item.baseY,
-            width: item.size,
-            opacity: 0,
-            pointerEvents: 'none',
-          }}
+          style={
+            {
+              '--phone-x': phoneSlots[i][0] + '%',
+              '--phone-y': phoneSlots[i][1] + '%',
+              left: item.baseX,
+              top: item.baseY,
+              width: item.size,
+              opacity: 0,
+              pointerEvents: 'none',
+            } as CSSProperties
+          }
           title="Drag sticker"
           onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
+            const r = e.currentTarget.getBoundingClientRect();
             dragState.current = {
+              pointer: e.pointerId,
+              left: -r.left,
+              top: -r.top,
+              right: innerWidth - r.right,
+              bottom: innerHeight - r.bottom,
               idx: i,
               startX: e.clientX,
               startY: e.clientY,
@@ -275,10 +314,16 @@ export const DieCutStickers = forwardRef<DieCutStickersHandle>(function DieCutSt
             };
           }}
           onPointerMove={(e) => {
-            if (!dragState.current || dragState.current.idx !== i) return;
+            if (
+              !dragState.current ||
+              dragState.current.idx !== i ||
+              dragState.current.pointer !== e.pointerId
+            )
+              return;
+            const d = dragState.current;
             dragOffsets.current[i] = {
-              x: dragState.current.ox + (e.clientX - dragState.current.startX),
-              y: dragState.current.oy + (e.clientY - dragState.current.startY),
+              x: d.ox + Math.min(d.right, Math.max(d.left, e.clientX - d.startX)),
+              y: d.oy + Math.min(d.bottom, Math.max(d.top, e.clientY - d.startY)),
             };
           }}
           onPointerUp={() => {

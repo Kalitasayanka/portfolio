@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 
 const timing = (line: number, offset = 0) =>
@@ -31,6 +32,24 @@ export function Cascade({ text }: { text: string }) {
         <span key={i} className="copy-word" style={timing(0, Math.min(540, i * 14))}>
           {word}{' '}
         </span>
+      ))}
+    </>
+  );
+}
+
+export const narrowScreen = matchMedia(
+  '(max-width:740px), (max-width:1024px) and (orientation:portrait)',
+);
+function subscribe(onChange: () => void) {
+  narrowScreen.addEventListener('change', onChange);
+  return () => narrowScreen.removeEventListener('change', onChange);
+}
+export function Lines({ wide, narrow }: { wide: string[]; narrow: string[] }) {
+  const phone = useSyncExternalStore(subscribe, () => narrowScreen.matches);
+  return (
+    <>
+      {(phone ? narrow : wide).map((line, i) => (
+        <Kinetic key={line} text={line} line={i} />
       ))}
     </>
   );

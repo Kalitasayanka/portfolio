@@ -1,4 +1,4 @@
-import { Kinetic, Cascade } from './Kinetic';
+import { Lines, Cascade } from './Kinetic';
 import { reducedMotion } from './motionPreference';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plot } from './Plot';
@@ -20,14 +20,23 @@ export function StorySection({
   onOpenReel: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const [inRange, setInRange] = useState(false);
   const [previewRequested, setPreviewRequested] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([entry]) => setInRange(entry.isIntersecting), {
+      rootMargin: '1200px 0px',
+    });
+    io.observe(coverRef.current!);
+    return () => io.disconnect();
+  }, []);
+  const idle = muted && !inRange;
   const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
 
   const pausedRef = useRef(paused);
   const mutedRef = useRef(muted);
-  pausedRef.current = paused;
+  pausedRef.current = paused || idle;
   mutedRef.current = muted;
 
   useEffect(() => {
@@ -102,13 +111,11 @@ export function StorySection({
         syncPlayback();
       } else if (data.event === 'infoDelivery' && data.info) {
         setPlayerReady(true);
-        if (data.info.playerState === 1) setPlaying(true);
         // Recover cleanly if a browser/embed pauses playback while still unpaused on the site.
         if (data.info.playerState === 2 && !pausedRef.current) {
           sendCommand('playVideo');
         }
       } else if (data.event === 'onStateChange' && typeof data.info === 'number') {
-        if (data.info === 1) setPlaying(true);
         if (data.info === 2 && !pausedRef.current) {
           sendCommand('playVideo');
         }
@@ -118,16 +125,18 @@ export function StorySection({
     return () => window.removeEventListener('message', onMessage);
   }, [syncPlayback]);
 
-  // Keep playing continuously throughout the portfolio once started (paused only when fullscreen reel opens).
+  // Keep music playing by choice. Pause muted video decoding outside the reel on every device.
   useEffect(() => {
-    syncPlayback();
-  }, [paused, muted, previewLoaded, playerReady, syncPlayback]);
+    if (idle && previewLoaded) {
+      sendCommand('mute');
+      sendCommand('pauseVideo');
+    } else syncPlayback();
+  }, [idle, paused, muted, previewLoaded, playerReady, syncPlayback, sendCommand]);
 
   // Reset loaded/ready flags whenever the inline iframe unmounts (e.g. while fullscreen reel is open).
   useEffect(() => {
     if (paused) {
       setPreviewLoaded(false);
-      setPlaying(false);
       setPlayerReady(false);
     }
   }, [paused]);
@@ -137,8 +146,7 @@ export function StorySection({
       <Ribbon />
       <div className="story-text">
         <h2 className="rise">
-          <Kinetic text="From Code" />
-          <Kinetic text="to Playable Worlds" line={1} />
+          <Lines wide={['Worlds made', 'to play.']} narrow={['Worlds', 'made', 'to play.']} />
         </h2>
         <div className="story-body">
           <div className="story-copy rise">
@@ -147,7 +155,7 @@ export function StorySection({
                 text={
                   'I’m an indie game developer and student at ' +
                   PROFILE.university +
-                  '. I use Unreal Engine, Unity and Blender to build procedural landscapes, responsive controls and real-time effects.'
+                  ', building procedural maps, rich 3D environments, and tactile gameplay systems. I tune small details like the arc of a jump and the way a camera settles after a landing.'
                 }
               />
             </p>
@@ -165,6 +173,11 @@ export function StorySection({
             >
               <summary className="round-link">My toolkit</summary>
               <div className="story-skills">
+                <p className="toolkit-intro">
+                  Specializing in Unreal Engine 5, Unity, and Blender, I architect
+                  performance-critical systems in C++ and C# and offload heavy world-generation and
+                  simulation workloads onto the GPU with CUDA.
+                </p>
                 {SKILLS.map((skill) => (
                   <div key={skill.group}>
                     <h3>{skill.group}</h3>
@@ -176,7 +189,8 @@ export function StorySection({
           </div>
         </div>
       </div>
-      <div className="reel-cover-wrap">
+      <div className="reel-cover-wrap" ref={coverRef}>
+        <ReelTicker above />
         <div className="ticks above" aria-hidden="true">
           <i />
           <i />
@@ -194,19 +208,11 @@ export function StorySection({
               onOpenReel();
             }}
           >
-            <img
-              loading="lazy"
-              src="./images/showreel-core.webp"
-              alt=""
-              width="1344"
-              height="768"
-            />
             {inlineReelUrl && previewRequested && !paused && (
               <iframe
                 onLoad={() => setPreviewLoaded(true)}
                 ref={iframeRef}
                 className="reel-cover-embed"
-                style={{ opacity: playing ? 1 : 0, transition: 'opacity .45s' }}
                 title={`${PROFILE.fullName} showreel preview`}
                 src={inlineReelUrl}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -230,7 +236,23 @@ export function StorySection({
           <i />
           <i />
         </div>
+        <ReelTicker />
       </div>
     </section>
+  );
+}
+
+function ReelTicker({ above = false }: { above?: boolean }) {
+  return (
+    <div className={above ? 'reel-ticker above' : 'reel-ticker'} aria-hidden="true">
+      <div>
+        {Array.from({ length: 8 }, (_, i) => (
+          <span key={i}>
+            <i />
+            Play reel
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

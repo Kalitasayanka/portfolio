@@ -1,4 +1,4 @@
-import { Kinetic, Cascade } from './Kinetic';
+import { Lines, Cascade } from './Kinetic';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WaveText } from './Motion';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
@@ -77,16 +77,20 @@ export function FeaturedWorkSection({
     githubProjects.length > 0
       ? ['ALL', ...new Set(githubProjects.map((project) => project.category))]
       : [];
-  const projects = githubProjects.filter((p) => filter === 'ALL' || p.category === filter);
+  const activeFilter = categories.length > 2 && categories.includes(filter) ? filter : 'ALL';
+  const projects = githubProjects.filter(
+    (p) => activeFilter === 'ALL' || p.category === activeFilter,
+  );
 
+  const lastProject = projects.length % 2 ? projects[projects.length - 1] : null;
   return (
     <section id="work" tabIndex={-1} className="work section">
       <div className="work-head">
         <h2 className="rise">
-          <Kinetic text="Featured Work" />
+          <Lines wide={['Featured Work']} narrow={['Featured', 'Work']} />
         </h2>
         <p className="micro rise">
-          <Cascade text="Selected projects in game development, interactive design and real-time graphics." />
+          <Cascade text="Selected projects in game development and real-time graphics, from playable prototypes to the tools behind them." />
         </p>
       </div>
       {categories.length > 2 && (
@@ -95,7 +99,7 @@ export function FeaturedWorkSection({
             <button
               className="small"
               key={cat}
-              aria-pressed={filter === cat}
+              aria-pressed={activeFilter === cat}
               onClick={() => {
                 setFilter(cat);
               }}
@@ -149,7 +153,7 @@ export function FeaturedWorkSection({
           return (
             <button
               className="project"
-              key={filter + p.id}
+              key={activeFilter + p.id}
               aria-haspopup="dialog"
               aria-label={'View ' + p.title + ' project details'}
               onPointerMove={(e) => {
@@ -194,6 +198,16 @@ export function FeaturedWorkSection({
             </button>
           );
         })}
+        {lastProject && (
+          <aside className="project-note rise" key={lastProject.id}>
+            <p className="micro">
+              {lastProject.tags.join(' / ')} · {lastProject.year}
+            </p>
+            <p>
+              <Cascade text={lastProject.summary} />
+            </p>
+          </aside>
+        )}
       </div>
     </section>
   );

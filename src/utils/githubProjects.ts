@@ -28,6 +28,12 @@ const features: Record<number, { title: string; summary: string; tags: string[] 
     summary: 'An interactive flower for Chandini, built as a standalone web page.',
     tags: ['HTML', 'Interaction'],
   },
+  1513831857: {
+    title: 'Sayanka S1 Virtual Chipset',
+    summary:
+      'Sayanka S1 is a fictional graphics chip. I built a 3D inspector in Three.js so you can explore the hardware from every angle.',
+    tags: ['Three.js', 'Interaction', 'JavaScript'],
+  },
   1512901090: {
     title: 'Interactive Portfolio',
     summary:

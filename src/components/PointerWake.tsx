@@ -37,6 +37,7 @@ export function PointerWake() {
       last = 0,
       raf = 0,
       kick = 0;
+    let trailVisible = false;
     const points: { x: number; y: number; t: number }[] = [];
     function resize() {
       canvas.width = innerWidth;
@@ -65,7 +66,8 @@ export function PointerWake() {
         lens.setAttribute('scale', String(8 + kick * 68));
       }
       while (points.length && now - points[0].t > 470) points.shift();
-      ctx!.clearRect(0, 0, canvas.width, canvas.height);
+      if (trailVisible) ctx!.clearRect(0, 0, canvas.width, canvas.height);
+      trailVisible = points.length > 1;
       ctx!.lineCap = 'round';
       for (let i = 1; i < points.length; i++) {
         const a = points[i - 1],
@@ -79,7 +81,7 @@ export function PointerWake() {
         ctx!.lineTo(b.x, b.y);
         ctx!.stroke();
       }
-      if (points.length || kick > 0.001) raf = requestAnimationFrame(draw);
+      if (points.length || (art && kick > 0.001)) raf = requestAnimationFrame(draw);
     }
     function move(e: PointerEvent) {
       if (e.pointerType !== 'mouse' || reducedMotion.matches) return;
@@ -105,7 +107,10 @@ export function PointerWake() {
         speed > 1
       ) {
         if (speed > 190) points.length = 0;
-        points.push({ x, y, t: performance.now() });
+        const t = performance.now();
+        // Coalesce high-rate pointer samples without changing the trail's lifespan.
+        if (points.length > 1 && t - points[points.length - 2].t < 7) points.pop();
+        points.push({ x, y, t });
         if (points.length > 64) points.shift();
       }
       if (!raf) {

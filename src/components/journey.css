@@ -61,7 +61,7 @@
   visibility: hidden;
 }
 .flight-title {
-  font: 435 5.75vw/1.15 var(--display);
+  font: 435 min(5.75vw, 13svh)/1.15 var(--display);
   text-transform: uppercase;
   letter-spacing: -0.045em;
   white-space: nowrap;
@@ -75,7 +75,10 @@
   z-index: 5;
 }
 .journey-finale h2 {
-  font-size: 9.9vw;
+  text-shadow:
+    0 0.025em 0.22em #05081e73,
+    0 0.007em 0.04em #0a103c3b;
+  font-size: min(9.9vw, 21svh);
   line-height: 0.97;
   letter-spacing: -0.065em;
 }
@@ -99,7 +102,7 @@
 }
 .diecut-sticker {
   position: absolute;
-  max-width: 11vw;
+  max-width: min(10vw, 16svh);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -110,7 +113,10 @@
   z-index: 2;
 }
 .diecut-sticker svg {
-  vertical-align: top;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 .skip-flight {
   position: absolute;
@@ -127,28 +133,54 @@
   transform: translate(-50%, 30%);
   opacity: 1;
 }
-@media (max-width: 740px), (max-aspect-ratio: 86/100) {
-  .flight-copy {
-    top: var(--copy-top, 52%);
-    width: 82%;
-    left: 9%;
-    transform: translateY(calc(44vh * var(--expansion, 0)));
-    font-size: clamp(15px, min(4.4vw, 2.42svh), 23px);
+@media (max-width: 740px), (max-width: 1024px) and (orientation: portrait) {
+  .journey-slot .journey-sticky {
+    height: 100dvh;
+    pointer-events: none;
   }
-  .journey-finale h2 {
-    font-size: 15vw;
-  }
-  .journey-finale p {
-    margin-bottom: 6vw;
-  }
-  .flight-title {
-    font-size: 6.93vw;
-    line-height: 1.2;
-    white-space: normal;
-    padding: 0 5vw;
+  .journey-sticky .flight-device {
+    pointer-events: auto;
+    touch-action: pan-y pinch-zoom;
   }
   .diecut-sticker {
-    max-width: 17vw;
+    left: var(--phone-x) !important;
+    top: var(--phone-y) !important;
+    max-width: min(12.2vw, 7.8svh);
+    touch-action: pan-y pinch-zoom;
+  }
+  .diecut-sticker:nth-child(-n + 3) {
+    max-width: min(16vw, 9.5svh);
+  }
+  .flight-copy {
+    display: none;
+  }
+  .journey-finale {
+    padding: 0 4vw 17svh;
+  }
+  .journey-finale h2 {
+    font-size: min(15.4vw, 84px);
+    line-height: 1.02;
+  }
+  .journey-finale p {
+    font-size: clamp(12px, 3.7vw, 19px);
+    max-width: 64vw;
+    line-height: 1.38;
+    margin-bottom: 24px;
+  }
+  .flight-continue {
+    min-height: 48px;
+    padding: 0.95em 1.7em;
+    font-size: 12px;
+    bottom: max(6%, calc(22px + env(safe-area-inset-bottom)));
+  }
+  .flight-title {
+    font-size: clamp(15px, 5.22vw, 35px);
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+    white-space: normal;
+    padding: 0 5vw;
+    max-width: 100%;
+    overflow: hidden;
   }
 }
 :root[data-motion='reduce'] {
@@ -177,4 +209,45 @@
 .journey-sticky,
 .skip-flight {
   pointer-events: auto;
+}
+
+.orbit-fallback {
+  height: 100svh;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: white;
+  background: radial-gradient(circle at center, #101a38, #03040b 70%);
+}
+.orbit-fallback::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(#c8dcff 0.7px, transparent 1px) 0 0/57px 91px,
+    radial-gradient(#fff 1px, transparent 1.4px) 13px 7px/137px 105px;
+  opacity: 0.55;
+  transform: rotate(-12deg);
+}
+.orbit-fallback .journey-finale {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (max-height: 440px) and (orientation: landscape) {
+  .journey-finale {
+    padding: 0 0 5svh;
+  }
+  .journey-finale p {
+    font-size: clamp(10px, 3.1svh, 14px);
+    margin-bottom: 3svh;
+  }
+  .journey-finale h2 {
+    font-size: 16svh;
+  }
+  .flight-continue {
+    bottom: 4.5%;
+    min-height: 44px;
+    font-size: 11px;
+  }
 }

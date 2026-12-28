@@ -26,6 +26,7 @@ interface ActiveState {
   x: number;
   y: number;
   strength: number;
+  maxTilt: number;
 }
 
 function getMaxTilt(el: HTMLElement): number {
@@ -68,7 +69,7 @@ export function GlassElements({ motion }: { motion: boolean }) {
 
       const nx = active.x - 0.5;
       const ny = active.y - 0.5;
-      const maxTilt = getMaxTilt(active.el);
+      const maxTilt = active.maxTilt;
       const rx = -ny * maxTilt * active.strength;
       const ry = nx * maxTilt * active.strength;
       const shiftScale = active.el.matches('nav button,.foot-head button') ? 2 : 11;
@@ -114,7 +115,7 @@ export function GlassElements({ motion }: { motion: boolean }) {
       if (!active || active.el !== hit) {
         if (active) clear(active.el);
         hit.classList.add('glass-hover');
-        active = { el: hit, tx, ty, x: tx, y: ty, strength: 0.72 };
+        active = { el: hit, tx, ty, x: tx, y: ty, strength: 0.72, maxTilt: getMaxTilt(hit) };
       } else {
         active.tx = tx;
         active.ty = ty;

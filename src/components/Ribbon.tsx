@@ -15,8 +15,22 @@ export function Ribbon({ mint = false }: { mint?: boolean }) {
     const motion = reducedMotion;
     const heading = svg.parentElement!.querySelector('h2')!;
     const gradient = svg.querySelector('linearGradient')!;
-    const mobilePath =
-      'M -60 8 C 236 18 120 274 137 360 C 143 456 50 529 15 437 C -14 349 59 282 112 370 C 175 478 25 645 414 635 C 720 630 915 773 1040 565';
+    const mobilePath = mint
+      ? 'M 1100 8 C 620 0 438 250 438 585 C 438 899 745 1092 1110 1092'
+      : 'M -88 20 C 415 115 659 417 659 852 C 659 1210 473 1450 238 1450 C 10 1450 0 1095 155 956 C 227 891 320 861 418 836';
+    // Parse the control points once. Only their displacement changes during a frame.
+    const parse = (curve: string) =>
+      Array.from(curve.matchAll(/([MCQ]?\s*)(-?\d+) (-?\d+)/g), ([, prefix, x, y], i) => ({
+        prefix,
+        x: +x,
+        y: +y,
+        u: i * 0.47,
+      }));
+    const desktopPoints = parse(original),
+      phonePoints = parse(mobilePath);
+    let docTop = 0,
+      headingTop = 0,
+      reelTop = 0;
     const tip = spring(7.6, 6.4),
       drift = spring(4.6, 7.3);
     let last = 0,
@@ -47,59 +61,61 @@ export function Ribbon({ mint = false }: { mint?: boolean }) {
       impulse *= Math.exp(-dt * 6);
       const thrust = Math.tanh(tip.speed * 0.84);
       const phase = now * 0.00165;
-      const curve = !mint && small.matches ? mobilePath : original;
+      const points = small.matches ? phonePoints : desktopPoints;
       const mx = ((pointerX - left) * 1000) / width,
-        my = ((pointerY - top) * 720) / height;
-      let index = 0;
-      // Each pair of control coordinates receives the same travelling wave with a phase lag.
-      const d = motion.matches
-        ? curve
-        : curve.replace(/(-?[0-9]+) (-?[0-9]+)/g, (_, px, py) => {
-            const x = Number(px),
-              y = Number(py);
-            const u = index++ * 0.47;
-            const force = Math.exp(-((x - mx) ** 2 + (y - my) ** 2) / 42000);
-            const dx =
-              (5 + 21 * thrust) * Math.sin(phase - u) +
-              wave * 16 * Math.cos(u * 1.5) +
-              (x - mx) * force * 0.23;
-            const dy =
-              (7 + 29 * thrust) * Math.cos(0.87 * phase - u) +
-              wave * 32 * Math.sin(u) +
-              (y - my) * force * 0.22;
-            return (x + dx).toFixed(2) + ' ' + (y + dy).toFixed(2);
-          });
-      path.setAttribute('d', d);
+        my = ((pointerY - top) * (small.matches ? (mint ? 1350 : 1600) : 720)) / height;
+      let d = '';
+      for (const { prefix, x, y, u } of points) {
+        const force = Math.exp(-((x - mx) ** 2 + (y - my) ** 2) / 42000);
+        const dx =
+          (5 + 21 * thrust) * Math.sin(phase - u) +
+          wave * 16 * Math.cos(u * 1.5) +
+          (x - mx) * force * 0.23;
+        const dy =
+          (7 + 29 * thrust) * Math.cos(0.87 * phase - u) +
+          wave * 32 * Math.sin(u) +
+          (y - my) * force * 0.22;
+        d += prefix + (x + dx).toFixed(2) + ' ' + (y + dy).toFixed(2);
+      }
+      path.setAttribute('d', motion.matches ? (small.matches ? mobilePath : original) : d);
       path.style.strokeDashoffset = String(1 - fraction);
       path.style.visibility = fraction > 0.001 ? 'visible' : 'hidden';
       path.style.strokeWidth = String(
-        (mint ? 19 : small.matches ? 25 : 22) * (1 - 0.16 * Math.abs(thrust) + 0.08 * wave),
+        (small.matches ? 70 : mint ? 19 : 22) * (1 - 0.16 * Math.abs(thrust) + 0.08 * wave),
       );
       gradient.setAttribute('x1', motion.matches ? '0%' : 12 * Math.sin(phase * 0.69) + '%');
       gradient.setAttribute('y2', motion.matches ? '72%' : 63 + 22 * Math.sin(phase * 0.77) + '%');
       if (!motion.matches && (fraction > 0 || target > 0 || tip.speed !== 0)) schedule();
     }
-    function update() {
+    function measure() {
+      const box = small.matches ? '0 0 1000 ' + (mint ? 1350 : 1600) : '0 0 1000 720';
+      if (svg.getAttribute('viewBox') !== box) svg.setAttribute('viewBox', box);
       const rect = svg.getBoundingClientRect();
-      const y = heading.getBoundingClientRect().top / innerHeight;
+      headingTop = heading.getBoundingClientRect().top + scrollY;
+      reelTop = reel ? reel.getBoundingClientRect().top + scrollY : 0;
       left = rect.left;
-      top = rect.top;
+      docTop = rect.top + scrollY;
       width = rect.width;
       height = rect.height;
+      update();
+    }
+    function update() {
+      top = docTop - scrollY;
+      const y = (headingTop - scrollY) / innerHeight;
       const wasVisible = visible;
-      visible = rect.bottom > 0 && rect.top < innerHeight * 1.15;
+      visible = top + height > 0 && top < innerHeight * 1.15;
       if (!wasVisible) first = true;
       if (!visible) return;
       impulse = Math.max(-1, Math.min(1, impulse + (scrollY - previousY) / 220));
       previousY = scrollY;
-      if (mint) {
+      if (small.matches) {
+        target = mint ? clamp((0.59 - y) / 0.62) : clamp((0.39 - y) / 0.56);
+      } else if (mint) {
         target = 0.37 * clamp((1.43 - y) / 0.81) + 0.63 * clamp((0.61 - y) / 0.66);
       } else {
-        const reelY = reel!.getBoundingClientRect().top / innerHeight;
-        const start = small.matches ? 0.77 : Math.min(0.555, (innerWidth * 0.306) / innerHeight);
-        target = small.matches
-          ? clamp((0.85 - y) / 0.82)
-          : 0.668 * clamp((0.57 - y) / 0.37) + 0.332 * clamp((start - reelY) / 0.21);
+        const reelY = (reelTop - scrollY) / innerHeight;
+        const start = Math.min(0.74, (innerWidth * 0.5) / innerHeight);
+        target = 0.668 * clamp((0.57 - y) / 0.37) + 0.332 * clamp((start - reelY) / 0.21);
       }
       if (motion.matches) target = 1;
       schedule();
@@ -112,12 +128,13 @@ export function Ribbon({ mint = false }: { mint?: boolean }) {
     }
     window.addEventListener('pointermove', mouse, { passive: true });
     document.addEventListener('visibilitychange', update);
-    const resize = new ResizeObserver(update);
+    const resize = new ResizeObserver(measure);
+    resize.observe(svg.parentElement!);
     resize.observe(document.body);
     motion.addEventListener('change', update);
     window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
+    window.addEventListener('resize', measure);
+    measure();
     return () => {
       window.removeEventListener('pointermove', mouse);
       document.removeEventListener('visibilitychange', update);
@@ -126,7 +143,7 @@ export function Ribbon({ mint = false }: { mint?: boolean }) {
       resize.disconnect();
       motion.removeEventListener('change', update);
       window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', measure);
     };
   }, [mint]);
   const id = mint ? 'ice-thread' : 'blue-thread';

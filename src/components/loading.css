@@ -4,116 +4,98 @@
   z-index: 200;
   display: grid;
   place-items: center;
-  overflow: hidden;
   isolation: isolate;
-  color: #fff;
-}
-.loader-track {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  --unit: clamp(29px, 2.74vw, 64px);
-  width: calc(5 * var(--unit));
-  height: var(--unit);
-  background: #333;
-  box-shadow: 0 0 0 155vmax #000;
-}
-.loader-fill {
-  height: 100%;
-  background: white;
-  transform-origin: left;
-  transition: transform 0.24s var(--ease);
-}
-.loader-count {
-  position: absolute;
-  bottom: -0.045em;
-  left: 0;
-  font: 430 clamp(60px, 7.8vw, 180px)/1 var(--display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  height: 1em;
   overflow: hidden;
-  display: flex;
 }
-.loader-count span {
-  display: block;
-}
-.loader-count span span {
-  width: 1ch;
-  overflow-wrap: anywhere;
-  transition: transform 0.37s var(--ease);
-}
-.loader-track::after {
+.loader-overlay:before,
+.loader-overlay:after {
   content: '';
   position: absolute;
-  bottom: 100%;
-  left: 0;
-  background: white;
+  inset: 0 0 49.9%;
+  background: var(--paper);
+  z-index: -1;
+}
+.loader-overlay:after {
+  inset: 49.9% 0 0;
+}
+.boot-mark {
+  width: clamp(126px, 12vw, 204px);
+  perspective: 550px;
+}
+.boot-mark svg {
+  display: block;
   width: 100%;
+  overflow: visible;
+}
+.boot-mark .tile {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: assemble 0.38s var(--lag) var(--fall-ease) backwards;
+}
+.boot-meter {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  font: 500 12px/1.2 var(--font-mono);
+}
+.boot-meter i {
+  flex: 1;
+  background: #d4d8e9;
+  height: 3px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.boot-meter b {
+  display: block;
   height: 100%;
-  transform-origin: left bottom;
-  opacity: 0;
+  background: #3545ff;
+  transform-origin: left;
+  transition: transform 0.25s var(--ease);
 }
-.exiting .loader-track {
-  transform-origin: 25% -100%;
-  animation: open-aperture 1s cubic-bezier(0.72, 0, 0.22, 1) both;
+.boot-meter span {
+  width: 4ch;
+  text-align: right;
 }
-.exiting .loader-fill {
-  opacity: 0;
+.exiting .tile {
+  animation: disperse 0.52s var(--lag) cubic-bezier(0.5, 0, 0.64, 0.45) forwards;
 }
-.exiting .loader-track::after {
-  animation: fold 1s var(--ease) both;
+.exiting .boot-meter {
+  animation: clear-meter 0.26s ease-in forwards;
 }
-.exiting .loader-count {
-  transform: translateY(110%);
-  transition: transform 0.25s 0.59s ease-in;
+.exiting:before,
+.exiting:after {
+  animation: open-screen 0.61s 0.3s cubic-bezier(0.75, 0, 0.14, 1) both;
 }
-@keyframes fold {
+.exiting:after {
+  --slide: 101%;
+}
+@keyframes assemble {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(-65deg) scale(0.16);
+  }
+}
+@keyframes disperse {
   0% {
-    opacity: 1;
-    width: calc(3 * var(--unit));
-    transform: translateY(100%) rotate(0);
+    transform: none;
   }
-  30%,
-  76% {
-    opacity: 1;
-    width: calc(3 * var(--unit));
-    transform: rotate(-90deg);
+  30% {
+    transform: scale(0.76);
   }
-  97%,
   100% {
     opacity: 0;
-    width: calc(3 * var(--unit));
-    transform: rotate(-90deg);
+    transform: translate(var(--dx), var(--dy)) rotate(87deg) scale(0.09);
   }
 }
-@keyframes open-aperture {
-  0% {
-    background: white;
-  }
-  31%,
-  63% {
-    background: white;
-    width: calc(2 * var(--unit));
-    transform: translate(25%, 150%) rotate(0deg);
-  }
-  76% {
-    background: white;
-    width: calc(2 * var(--unit));
-    transform: translate(25%, 150%) rotate(4deg) scale(2.45);
-  }
-  91% {
-    background: #ffffff88;
-  }
-  100% {
-    background: transparent;
-    transform: rotate(52deg) scale(55);
-    width: calc(2 * var(--unit));
+@keyframes clear-meter {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
-:root[data-motion='reduce'] {
-  .loader-overlay * {
-    animation: none !important;
-    transition: none !important;
+@keyframes open-screen {
+  to {
+    translate: 0 var(--slide, -101%);
   }
 }
