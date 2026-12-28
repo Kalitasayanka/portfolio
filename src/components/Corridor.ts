@@ -6,7 +6,7 @@ import { randomStream } from '../utils/seed';
 export function corridor() {
   const root = new T.Group();
   const steel = new T.MeshStandardMaterial({
-    color: 0x89788c,
+    color: 0x706077,
     metalness: 0.83,
     roughness: 0.24,
     envMapIntensity: 1.14,
@@ -33,7 +33,13 @@ export function corridor() {
     diodes = layer(white, 1);
   const layers = [beams, lines, diodes];
   const zAxis = new T.Vector3(0, 0, 1);
-  function strut(items: T.InstancedMesh, a: T.Vector3, b: T.Vector3, width: number, thickness = width) {
+  function strut(
+    items: T.InstancedMesh,
+    a: T.Vector3,
+    b: T.Vector3,
+    width: number,
+    thickness = width,
+  ) {
     const direction = b.clone().sub(a);
     const size = new T.Vector3(width, thickness, direction.length());
     const mid = a.clone().lerp(b, 0.5);
@@ -42,7 +48,11 @@ export function corridor() {
   }
   const at = (i: number, bay: number, radius: number, z = 0) => {
     const angle = (i * Math.PI) / 4 + Math.PI / 8 + bay * twist;
-    return new T.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 12 - bay * section + z);
+    return new T.Vector3(
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius,
+      12 - bay * section + z,
+    );
   };
   function buildBay(j: number) {
     for (let i = 0; i < 8; i++) {
@@ -79,10 +89,10 @@ export function corridor() {
     }
     layers.forEach((mesh, i) => (mesh.count = countAtBay[n][i]));
   }
-  const lilac = new T.Color(0xbc89ff);
-  const aqua = new T.Color(0x30cdf3);
-  const purple = new T.Color(0x8635fa);
-  const lamp = new T.PointLight(0xd2b4ff, 40, 26, 1.7);
+  const lilac = new T.Color(0xf64a8a);
+  const aqua = new T.Color(0x6de8ff);
+  const purple = new T.Color(0xfc315a);
+  const lamp = new T.PointLight(0xffaabd, 40, 26, 1.7);
   root.add(lamp);
   return {
     root,
@@ -99,13 +109,13 @@ export function corridor() {
         .copy(lilac)
         .lerp(aqua, swirl)
         .lerp(purple, drive)
-        .multiplyScalar(1.5 + drive * 0.8);
+        .multiplyScalar(1.26 + drive * 0.26);
       white.color.setScalar(2.25);
       lights.opacity = fade;
       white.opacity = fade;
       steel.opacity = fade;
       lamp.color.copy(lights.color);
-      lamp.intensity = fade * (31 + 12 * Math.sin(time * 2));
+      lamp.intensity = fade * (23 + 11 * Math.sin(time * 2));
       lamp.position.set(1.5 * Math.sin(time), 1.8 * Math.cos(time), -5 - root.position.z);
     },
   };

@@ -1,5 +1,5 @@
-import { WaveText } from './Motion';
-import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { Kinetic } from './Kinetic';
+import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react';
 import { PROFILE } from '../data/portfolio';
 
 export function Socials() {
@@ -13,44 +13,73 @@ export function Socials() {
     </div>
   );
 }
-export function FooterSection({ onContact }: { onContact: () => void }) {
+export function FooterSection({
+  onContact,
+  onAbout,
+}: {
+  onContact: () => void;
+  onAbout: () => void;
+}) {
   return (
     <footer id="contact">
-      <div className="foot-head">
-        <button onClick={onContact}>
-          <WaveText text="Get in touch" />{' '}
-          <ArrowUpRight className="arrow-icon arrow-out" strokeWidth={1.35} />
-        </button>
-        <a href="#top" aria-label="Back to top" className="back">
-          <ArrowUp className="arrow-icon arrow-up" size={25} />
-        </a>
-      </div>
-      <div className="foot-cols">
-        <div>
-          <p className="small">Based in India</p>
-          {PROFILE.locationLines[0]}
-        </div>
-        <div>
-          <p className="small">General enquiries</p>
-          <a href={'mailto:' + PROFILE.emails.general}>{PROFILE.emails.general}</a>
-        </div>
-        {PROFILE.emails.collabs !== PROFILE.emails.general ? (
+      <div className="footer-sheet">
+        <div className="foot-cols rise">
           <div>
-            <p className="small">Collaborations</p>
-            <a href={'mailto:' + PROFILE.emails.collabs}>{PROFILE.emails.collabs}</a>
+            <p>{PROFILE.fullName}</p>
+            {PROFILE.locationLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
           </div>
-        ) : (
           <div>
-            <p className="small">Available for</p>Indie collaborations &amp; internships
+            <Socials />
+            <p>
+              General enquiries
+              <br />
+              <a href={'mailto:' + PROFILE.emails.general}>{PROFILE.emails.general}</a>
+            </p>
+            <p>{PROFILE.availability}</p>
           </div>
-        )}
+          <div className="write">
+            <h2>
+              <Kinetic text="Have a project" />
+              <Kinetic text="in mind?" line={1} />
+            </h2>
+            <button onClick={onContact}>
+              Let’s talk <ArrowRight strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+        <div className="foot-bottom rise">
+          <span>
+            © {new Date().getFullYear()} {PROFILE.fullName}
+          </span>
+          <span>Built with Three.js</span>
+          <a href="#top" aria-label="Back to top" className="back">
+            <ArrowUp strokeWidth={1.7} />
+          </a>
+        </div>
       </div>
-      <div className="foot-bottom">
-        <span>
-          © {new Date().getFullYear()} {PROFILE.fullName}
+      <button className="next-page" onClick={onAbout}>
+        <span className="micro">
+          More about
+          <br />
+          my work
         </span>
-        <Socials />
-      </div>
+        <span className="next-name rise">
+          <Kinetic text="About me" />
+        </span>
+        <span className="micro next-arrow">
+          Back to story <i />
+          <ArrowRight strokeWidth={1.4} />
+        </span>
+        <span className="ticks" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      </button>
     </footer>
   );
 }

@@ -1,0 +1,399 @@
+.motion-mode {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 1.2em 0;
+}
+.motion-mode select {
+  background: var(--paper);
+  border: 0;
+  border-radius: 3em;
+  padding: 0.65em 1em;
+  color: var(--ink);
+  font: inherit;
+  text-transform: inherit;
+}
+.kinetic,
+.register .kinetic {
+  display: block;
+}
+.kinetic .word,
+.kinetic .glyph {
+  display: inline-block;
+  vertical-align: baseline;
+  font: inherit;
+}
+.kinetic .word {
+  white-space: nowrap;
+  clip-path: inset(-0.12em -0.12em -0.095em -0.08em);
+}
+.kinetic .glyph {
+  transform-origin: 15% 95%;
+}
+.more-projects {
+  position: absolute;
+  inset: 6vw 0 auto;
+  text-align: center;
+}
+.more-projects a {
+  pointer-events: auto;
+}
+.ticks.above {
+  inset: auto 0 100%;
+}
+.reel-label {
+  pointer-events: none;
+}
+.reel-label i {
+  transform: scale(var(--play, 0));
+  transition: scale 0.5s var(--fall-ease);
+}
+.reel-cover-wrap:has(.reel-cover:hover) .reel-label i {
+  scale: 1.13;
+}
+.reel-frame {
+  transform-origin: 35% 50%;
+}
+.reel-cover {
+  transform: scale(calc(1 + 0.13 * var(--curl, 0))) skewY(calc(var(--bend, 0) * -5deg));
+}
+.reel-cover:before {
+  background: linear-gradient(107deg, #1615ee 0%, #453dff 45%, transparent 75%);
+  background-size: 300% 100%;
+  background-position: calc(100% * var(--open, 0)) center;
+  opacity: 0.42;
+}
+.reel-cover:after {
+  background: #3625fc;
+}
+.reel-label span {
+  transform: translateY(calc((1 - var(--reel-title, 0)) * 65%));
+  clip-path: inset(0 0 calc((1 - var(--reel-title, 0)) * 100%));
+}
+.ticks i {
+  transform: rotate(calc((1 - var(--ticks, 1)) * 135deg)) scale(var(--ticks, 1));
+}
+@keyframes typeset {
+  0% {
+    transform: translate3d(0.12em, 124%, 0) rotate(13deg) skewX(-8deg);
+  }
+  62% {
+    transform: translate3d(0, -0.024em, 0) rotate(-1.75deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes control-up {
+  0% {
+    clip-path: inset(0 0 100%);
+    translate: 0 107%;
+    rotate: 7deg;
+  }
+  70% {
+    clip-path: inset(-30%);
+    translate: 0 -5%;
+    rotate: -1deg;
+  }
+  100% {
+    clip-path: inset(-30%);
+    translate: 0;
+    rotate: 0deg;
+  }
+}
+@keyframes align-cross {
+  from {
+    opacity: 0;
+    rotate: -135deg;
+    scale: 0.2;
+  }
+  to {
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes inset-words {
+  from {
+    translate: calc(-1 * var(--indent)) 0;
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes slide-left {
+  from {
+    translate: 14vw 0;
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes ink {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sine {
+  to {
+    transform: translateX(12px);
+  }
+}
+@keyframes spin-dot {
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes nudge {
+  0% {
+    transform: translateX(-0.9em) scale(0.45);
+  }
+  65% {
+    transform: translateX(0.08em);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes name-bounce {
+  40% {
+    translate: 0.085em -0.09em;
+  }
+  100% {
+    translate: 0;
+  }
+}
+:root[data-motion='full'] {
+  .controls .sine {
+    animation: sine 0.65s linear infinite;
+  }
+  .controls .sound-toggle svg {
+    overflow: hidden;
+  }
+  .animated .glass-hover:not(.brand) {
+    transform: perspective(450px) translate3d(var(--g-tx, 0px), var(--g-ty, 0px), 0)
+      rotateX(var(--g-rx, 0deg)) rotateY(var(--g-ry, 0deg)) scale(1.05);
+  }
+  .animated .glass-hover:active {
+    transform: scale(0.95);
+  }
+  .round-link,
+  .flight-continue {
+    transition:
+      transform 0.45s var(--fall-ease),
+      background 0.3s,
+      color 0.3s;
+  }
+  .animated:not(:has(.loader-overlay)) {
+    .controls button {
+      animation: control-up 0.65s 0.22s var(--ease) backwards;
+    }
+    .controls button:nth-child(2) {
+      animation-delay: 0.315s;
+    }
+    .controls button:nth-child(3) {
+      animation-delay: 0.407s;
+    }
+    h1 {
+      --wait: 475ms;
+      --step: 205ms;
+    }
+    .register {
+      --wait: 550ms;
+    }
+    .register i {
+      animation: align-cross 0.95s 0.49s var(--ease) backwards;
+    }
+    .register i:nth-of-type(even) {
+      animation-delay: 0.62s;
+    }
+    :is(h1, .explore) .glyph {
+      animation: typeset 0.68s calc(var(--wait) + var(--row) * var(--step, 0ms) + var(--beat))
+        var(--ease) backwards;
+    }
+  }
+  .menu:hover i {
+    animation: spin-dot 0.45s var(--ease);
+  }
+  .menu:hover i + i {
+    animation-delay: 0.08s;
+  }
+  .rise:not(.shown) .glyph {
+    transform: translateY(132%);
+  }
+  .rise.shown .glyph,
+  .printing .glyph {
+    animation: typeset 0.84s calc(var(--wait, 0ms) + var(--row) * var(--step, 118ms) + var(--beat))
+      cubic-bezier(0.2, 0.78, 0.25, 1) backwards;
+  }
+  .story-text {
+    --indent: 15.2vw;
+  }
+  .story-text .shown .kinetic:first-child .word {
+    animation: inset-words 0.83s 0.19s cubic-bezier(0.52, 0, 0.14, 1) backwards;
+  }
+  .story-text .shown .kinetic:first-child .word:first-child {
+    animation-delay: 0.38s;
+  }
+  .bridge .shown .kinetic {
+    animation: slide-left 1.1s calc(var(--row) * 80ms) cubic-bezier(0.42, 0, 0.14, 1) backwards;
+  }
+  .rise.shown .copy-word {
+    animation: ink 0.47s var(--beat) ease-out backwards;
+  }
+  .rise.shown :is(summary, .round-link),
+  .foot-cols.shown .write button {
+    animation: control-up 0.8s 0.3s var(--ease) backwards;
+  }
+  .foot-cols.shown :is(p, .socials a),
+  .foot-bottom.shown > *,
+  .filters.shown button {
+    animation: link-in 0.74s 0.1s var(--ease) backwards;
+  }
+  .foot-cols.shown :nth-child(2),
+  .filters.shown button:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .foot-cols.shown :nth-child(3),
+  .filters.shown button:nth-child(3) {
+    animation-delay: 0.23s;
+  }
+  .project:is(:hover, :focus-visible) .project-name svg {
+    animation: nudge 0.67s var(--ease);
+  }
+  .project:is(:hover, :focus-visible) .wave-text .glyph {
+    animation: name-bounce 0.55s var(--beat) var(--ease);
+  }
+  .project.shown :is(.small, .project-name) {
+    animation: link-in 0.85s 0.15s var(--ease) backwards;
+  }
+  .project:nth-child(even) {
+    --side: 1;
+  }
+  .project:nth-child(n) .artwork {
+    transform: perspective(102vw) rotateX(calc(21deg * var(--tilt, 0)))
+      rotateZ(calc(5.5deg * var(--tilt, 0) * var(--side, -1)))
+      scale(calc(1 - 0.07 * var(--edge, 0)));
+    transform-origin: center;
+  }
+}
+@media (max-width: 740px), (max-width: 1024px) and (orientation: portrait) {
+  :root[data-motion='full'] .story-text {
+    --indent: 11vw;
+  }
+  .more-projects {
+    top: 10vw;
+  }
+}
+:root[data-motion='reduce'] .animated * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.pointer-wake {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.artwork.refracting {
+  filter: url(#wake);
+}
+.case-zoom {
+  display: none;
+}
+@keyframes cover-push {
+  0% {
+    transform: translate(var(--cx, 0px), var(--cy, 0px)) scale(var(--sx, 1), var(--sy, 1));
+  }
+  67% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes glint {
+  0%,
+  56%,
+  100% {
+    opacity: 0;
+    scale: 0.01;
+    translate: 0 0;
+  }
+  70% {
+    opacity: 0.9;
+    scale: 1;
+    rotate: 10deg;
+  }
+  84% {
+    opacity: 0;
+    scale: 0.3;
+    translate: 0.3em -0.32em;
+    rotate: 18deg;
+  }
+}
+:root[data-motion='full'] {
+  .case-panel::backdrop {
+    background: transparent;
+  }
+  .case-zoom {
+    display: block;
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    animation: cover-push 1.31s cubic-bezier(0.65, 0, 0.17, 1) both;
+  }
+  .case-header {
+    animation: ink 0.62s 0.96s backwards;
+  }
+  .case-panel:has(.case-zoom) .panel-body {
+    animation-delay: 1s;
+    animation-fill-mode: backwards;
+  }
+  .shattered .flares i {
+    position: absolute;
+    width: clamp(17px, 2.7vw, 60px);
+    aspect-ratio: 1;
+    background: radial-gradient(white 3%, #dbeaff8c 27%, transparent 74%);
+    animation: glint 3.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .shattered .flares i:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    clip-path: polygon(0 50%, 46% 46%, 50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%);
+  }
+}
+
+main {
+  overflow-x: clip;
+}
+.story-copy.rise.shown {
+  transition:
+    opacity 0.26s var(--ease),
+    translate 0.74s var(--ease);
+}
+.wave-text .kinetic .word {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.wave-text {
+  min-width: 0;
+}
+.next-name .kinetic {
+  display: inline-block;
+}

@@ -10,6 +10,7 @@ export interface Project {
   engine: string;
   status: string;
   image: string;
+  cover?: string;
   accent: string;
   summary: string;
   challenge: string;
@@ -53,11 +54,27 @@ export const PROFILE = {
 export const SKILLS = [
   {
     group: 'Game Engines & 3D',
-    items: ['Unreal Engine 5', 'Unity', 'Blender', 'Procedural Map Generation', 'Godot 4', 'RenderDoc', 'Git'],
+    items: [
+      'Unreal Engine 5',
+      'Unity',
+      'Blender',
+      'Procedural Map Generation',
+      'Godot 4',
+      'RenderDoc',
+      'Git',
+    ],
   },
   {
     group: 'Graphics & GPU Compute',
-    items: ['CUDA', 'HLSL / GLSL', 'Raymarching', 'Three.js', 'WebGL2', 'Custom Post-FX', 'Procedural VFX'],
+    items: [
+      'CUDA',
+      'HLSL / GLSL',
+      'Raymarching',
+      'Three.js',
+      'WebGL2',
+      'Custom Post-FX',
+      'Procedural VFX',
+    ],
   },
   {
     group: 'Languages & CS',
@@ -65,6 +82,12 @@ export const SKILLS = [
   },
   {
     group: 'IITM Coursework',
-    items: ['Linear Algebra', 'Probability & Stats', 'Machine Learning', 'Pathfinding & Graphs', 'PyTorch'],
+    items: [
+      'Linear Algebra',
+      'Probability & Stats',
+      'Machine Learning',
+      'Pathfinding & Graphs',
+      'PyTorch',
+    ],
   },
 ];

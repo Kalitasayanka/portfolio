@@ -1,3 +1,4 @@
+import { reducedMotion } from './motionPreference';
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import { disposeMeshes, gamePieces, shadePieces, studio } from './GamePieces';
@@ -30,12 +31,12 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     camera.position.z = 24;
     const env = studio(renderer);
     scene.environment = env.texture;
-    const key = new T.DirectionalLight(0xe8f6ff, 1.2);
+    const key = new T.DirectionalLight(0xfffaf6, 1.45);
     key.position.set(-4, 8, 5);
-    const front = new T.DirectionalLight(0xf4f7ff, 1.12);
+    const front = new T.DirectionalLight(0xf4f5ff, 0.48);
     front.position.set(1, 1, 7);
-    scene.add(front, key, new T.HemisphereLight(0xf9fcff, 0x8f9cbb, 0.59));
-    const fill = new T.DirectionalLight(0x5473ff, 1.25);
+    scene.add(front, key, new T.HemisphereLight(0xf9fcff, 0x9191a0, 0.43));
+    const fill = new T.DirectionalLight(0x777fff, 0.7);
     fill.position.set(5, 2, -3);
     scene.add(fill);
     const field = flowField();
@@ -47,7 +48,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     const dyn = pieces.map((_, i) => ({
       angVel: new T.Vector3(),
       rot: new T.Vector3(),
-      seed: 13.7 * (i + 1) + Math.random() * 100,
+      seed: 13.7 * (i + 1),
     }));
     // Measure each piece's true unscaled 3D bounding sphere so collisions hold at EVERY rotation angle.
     const tmpBox = new T.Box3();
@@ -60,7 +61,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       tmpBox.getSize(sz);
       return {
         // Full isotropic 3D radius prevents tilted discs & symbols from ever slicing through each other.
-        r3D: Math.max(0.62, Math.min(tmpSphere.radius * 0.94, Math.max(sz.x, sz.y) * 0.52)),
+        r3D: Math.max(0.62, Math.min(tmpSphere.radius * 0.94, Math.max(sz.x, sz.y) * 0.499)),
         rXY: Math.max(0.58, Math.max(sz.x, sz.y) * 0.5),
       };
     });
@@ -77,12 +78,21 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       w = Math.min(21, Math.max(9.5, camera.aspect * 9));
       h = w / camera.aspect;
       const vertical = camera.aspect < 1.12;
-      const unit = vertical ? Math.min(w * 1.025, h * 0.774) : Math.min(h * 1.1, w / 1.94);
+      const unit = vertical
+        ? Math.min(w * 0.93, h * 0.69)
+        : Math.min(
+            h * 1.17,
+            w / T.MathUtils.lerp(2.25, 2.76, T.MathUtils.smoothstep(camera.aspect, 1.65, 2.52)),
+          );
       for (const piece of pieces) {
         const [x, y, diameter] = vertical ? piece.tall : piece.wide;
-        const z = piece.depth * unit * 0.1;
+        const z = piece.depth * unit * 0.102;
         const perspective = 1 - z / camera.position.z;
-        piece.home.set(x * unit * perspective, ((vertical ? 0.055 * h : 0) - y * unit) * perspective, z);
+        piece.home.set(
+          x * unit * perspective,
+          -y * unit * perspective * (vertical ? 1.21 : 1.09),
+          z,
+        );
         piece.size = unit * diameter * 0.5 * perspective;
       }
 
@@ -115,9 +125,9 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
               b.home.z += nz * push * (invB / total) * 0.8;
             }
           }
-          const pad = Math.min(pieceBounds[i].rXY * a.size * 0.48, 1.35);
-          a.home.x = T.MathUtils.clamp(a.home.x, -w * 0.49 + pad, w * 0.49 - pad);
-          a.home.y = T.MathUtils.clamp(a.home.y, -h * 0.47 + pad, h * 0.47 - pad);
+          const pad = pieceBounds[i].rXY * a.size * 0.055;
+          a.home.x = T.MathUtils.clamp(a.home.x, -w * 0.5 + pad, w * 0.5 - pad);
+          a.home.y = T.MathUtils.clamp(a.home.y, -h * 0.515 + pad, h * 0.515 - pad);
           a.home.z = T.MathUtils.clamp(a.home.z, -5.2, 5.8);
         }
       }
@@ -128,12 +138,16 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
       renderer.setPixelRatio(
         isMobileViewport
-          ? Math.min(devicePixelRatio, 1.05, Math.sqrt(850000 / (width * height)))
+          ? Math.min(devicePixelRatio, 1.85, Math.sqrt(850000 / (width * height)))
           : Math.min(devicePixelRatio, 1.65, Math.sqrt(2600000 / (width * height))),
       );
       renderer.setSize(width, height, false);
     };
-    const observer = new ResizeObserver(resize);
+    const reduced = reducedMotion;
+    const observer = new ResizeObserver(() => {
+      resize();
+      if (reduced.matches) resume();
+    });
     observer.observe(canvas);
     resize();
     const mouse = new T.Vector2();
@@ -183,7 +197,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         gyroRequested = true;
         DOE.requestPermission()
           .then((res) => {
-            if (res === 'granted' && !gyroListening) {
+            if (res === 'granted' && !gyroListening && canvas.isConnected) {
               gyroListening = true;
               window.addEventListener('deviceorientation', onOrientation, { passive: true });
             } else {
@@ -202,8 +216,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         });
       }
     }
-    // Immediately attach on Android/browsers without permission gate, and also listen
-    // globally on click/touchend/pointerdown anywhere on the page for iOS Safari.
+    // Prompt on platforms that require permission only when the scene is pressed.
     const DOE =
       typeof window !== 'undefined' && 'DeviceOrientationEvent' in window
         ? (DeviceOrientationEvent as unknown as {
@@ -218,16 +231,21 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       point(e);
       canvas.setPointerCapture(e.pointerId);
       held = true;
+      if (reduced.matches) resume();
     }
     function release() {
       held = false;
     }
     function point(e: PointerEvent | MouseEvent) {
       const rect = canvas.getBoundingClientRect();
-      mouse.set((e.clientX - rect.left) / rect.width - 0.5, 0.5 - (e.clientY - rect.top) / rect.height);
+      mouse.set(
+        (e.clientX - rect.left) / rect.width - 0.5,
+        0.5 - (e.clientY - rect.top) / rect.height,
+      );
     }
     function move(e: PointerEvent) {
       point(e);
+      if (!hover && !held) focus.copy(mouse);
       hover = e.pointerType === 'mouse';
     }
     function leave() {
@@ -239,6 +257,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       if (e?.detail) point(e);
       else mouse.set(0, 0);
       flash = 1;
+      if (reduced.matches) resume();
       field.burst(mouse);
       for (const p of pieces) {
         const push = p.object.position.clone();
@@ -278,6 +297,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       if (e.type === 'keydown') {
         mouse.set(0, 0);
         held = true;
+        if (reduced.matches) resume();
       } else if (held) {
         release();
         scatter();
@@ -287,15 +307,16 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     canvas.addEventListener('keyup', keyboard);
     canvas.addEventListener('blur', release);
     canvas.addEventListener('click', scatter);
-    const start = performance.now();
+
     let frame = 0,
       time = 0,
       last = 0,
       smoothPage = T.MathUtils.clamp(scrollY / innerHeight, 0, 1);
     function tick(now: number) {
-      const dt = Math.max(0.001, Math.min(0.065, (now - (last || now)) / 1000));
+      const dt = Math.max(0.001, Math.min(0.053, (now - (last || now)) / 1000));
       last = now;
-      time += dt;
+      const active = !reduced.matches || held || flash > 0.001;
+      if (active && !document.querySelector('.loader-overlay:not(.exiting)')) time += dt;
       lastFocus.copy(focus);
       focus.lerp(mouse, 1 - Math.exp(-dt * 12.5));
       gyro.lerp(gyroTarget, 1 - Math.exp(-dt * 11));
@@ -307,10 +328,14 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       const page = smoothPage;
       field.update(dt, mouse, hover || held, charge, camera.aspect);
       bounceLight.position.set(focus.x * w, focus.y * h, 4);
-      bounceLight.intensity = flash * 36 + charge * 14 + (hover ? 1 : 0);
-      const elapsed = now - start;
-      const drift = Math.sin(time * 0.77) * 0.078;
-      const roll = Math.sin(time * 0.61) * 0.055;
+      bounceLight.intensity = flash * 14 + charge * 6 + (hover ? 1 : 0);
+
+      const drift =
+        Math.sin(time * 0.63) * 0.21 +
+        (reduced.matches
+          ? 0
+          : 0.44 * Math.sin((time - 0.92) * 3.4) * Math.exp(-Math.max(0, time - 0.92) * 0.86));
+      const roll = Math.sin(time * 0.82) * 0.123;
       const swipeX = (focus.x - lastFocus.x) * w;
       const swipeY = (focus.y - lastFocus.y) * h;
       for (const [i, p] of pieces.entries()) {
@@ -325,25 +350,34 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
 
         // Smooth, continuous 3D curl-like buoyancy drift (calm, non-repeating, zero twitching).
         const s = d.seed;
-        const f = 0.2;
+        const f = 0.3;
         const flowX = Math.sin(curY * f + time * 0.24 + s) * Math.cos(curZ * f - time * 0.19);
         const flowY = Math.cos(curX * f - time * 0.22 + s * 0.7) * Math.sin(curZ * f + time * 0.17);
         const flowZ = Math.sin((curX - curY) * 0.16 + time * 0.18 + s * 1.3);
-        const flowGain = main ? 0.32 : 0.72;
+        const flowGain = main ? 1.3 : 2.5;
         velocity.x += flowX * flowGain * dt;
         velocity.y += flowY * flowGain * dt;
         velocity.z += flowZ * flowGain * 0.35 * dt;
 
         // Subtle continuous rotational drift paired with buoyancy.
-        d.angVel.x += Math.sin(time * 0.27 + s * 0.8) * (main ? 0.08 : 0.18) * dt;
-        d.angVel.y += Math.cos(time * 0.23 + s * 1.1) * (main ? 0.08 : 0.18) * dt;
-        d.angVel.z += Math.sin(time * 0.19 + s * 1.4) * (main ? 0.05 : 0.12) * dt;
+        d.angVel.x += Math.sin(time * 0.84 + s * 0.8) * (main ? 0.42 : 1.28) * dt;
+        d.angVel.y += Math.cos(time * 0.71 + s * 1.1) * (main ? 0.42 : 1.28) * dt;
+        d.angVel.z += Math.sin(time * 0.79 + s * 1.4) * (main ? 0.27 : 0.99) * dt;
 
-        const px = curX - focus.x * w,
-          py = curY - focus.y * h;
+        // Project the pointer into the plane of this body. A fast sweep displaces
+        // the front layer first and lets the pieces behind roll through the gap.
+        const plane = 1 - curZ / camera.position.z;
+        const px = curX - focus.x * w * plane;
+        const py = curY - focus.y * h * plane;
         const distance = Math.hypot(px, py);
-        const proximity = Math.max(0, 1 - distance / (size * 1.18 + 3.4));
-        const force = held ? -Math.min(90, distance * 26) : hover ? proximity * (main ? 28 : 68) : 0;
+        const radius = size + Math.min(w, h) * 0.34 * plane;
+        const proximity = Math.max(0, 1 - distance / radius);
+        const speed = Math.min(1, Math.hypot(swipeX, swipeY) / (dt * 18));
+        const force = held
+          ? -Math.min(100, distance * 29)
+          : hover
+            ? proximity * (64 + 185 * speed) * (main ? 0.8 : 1)
+            : 0;
         const inv = 1 / Math.max(0.2, distance);
 
         // Responsive phone gyroscope tilt gravity (moves briskly toward the tilted edge).
@@ -359,36 +393,32 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         velocity.x += dt * (px * inv * force - py * inv * charge * 13);
         velocity.y += dt * (py * inv * force + px * inv * charge * 13);
         if (hover) {
-          velocity.x += swipeX * proximity * (main ? 0.9 : 3.6);
-          velocity.y += swipeY * proximity * (main ? 0.9 : 3.6);
-          d.angVel.x -= swipeY * proximity * (main ? 0.45 : 1.9);
-          d.angVel.y += swipeX * proximity * (main ? 0.45 : 1.9);
+          velocity.x += swipeX * proximity * (main ? 2.6 : 4.5);
+          velocity.y += swipeY * proximity * (main ? 2.6 : 4.5);
+          d.angVel.x -= swipeY * proximity * (main ? 1.05 : 1.65);
+          d.angVel.y += swipeX * proximity * (main ? 1.05 : 1.65);
           d.angVel.z += (swipeY - swipeX) * proximity * (main ? 0.3 : 1.25);
         }
 
-        const springK = (main ? 2.6 : 1.75) * (1 - 0.55 * tiltMag);
+        const springK = (main ? 6.1 : 4.25) * (1 - 0.55 * tiltMag);
         velocity.addScaledVector(offset, -springK * dt);
-        velocity.multiplyScalar(Math.exp(-3.4 * dt));
+        velocity.multiplyScalar(Math.exp(-2.85 * dt));
         offset.addScaledVector(velocity, dt);
 
         // Smoothly damped 3D angular integration.
-        d.angVel.addScaledVector(d.rot, -(main ? 2.4 : 1.4) * dt);
+        d.angVel.addScaledVector(d.rot, -(main ? 3.1 : 2.15) * dt);
         if (charge > 0.01) {
           d.angVel.z += charge * (main ? -1.8 : i % 2 ? 3.4 : -3.4) * dt;
         }
-        d.angVel.multiplyScalar(Math.exp(-3.2 * dt));
+        d.angVel.multiplyScalar(Math.exp(-2.6 * dt));
         d.rot.addScaledVector(d.angVel, dt);
 
         p.turn += -p.spin * 6.0 * dt;
         p.turn *= Math.exp(-3.6 * dt);
         p.spin += p.turn * dt;
 
-        // Smooth physical entry from depth without pre-baked sine loops.
-        const progress = T.MathUtils.clamp((elapsed - (main ? 0 : 120 + ((i * 173) % 580))) / 1150, 0, 1);
-        const enter = (1 - progress) ** 3;
-        const assembly = 1 - enter + Math.sin(progress * Math.PI) * 0.094;
-        const spread = page * page * 0.25 + enter * 0.5;
-        const parallax = 1 + spread;
+        const enter = reduced.matches ? 0 : Math.exp(-Math.max(0, time - 0.91) * 1.55);
+        const parallax = 1 + page * page * 0.25 + enter * 0.22;
         object.position
           .set(
             x * parallax - y * roll + home.z * drift + (focus.x + gyro.x * 0.9) * home.z * 0.35,
@@ -396,11 +426,11 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
               x * roll +
               (focus.y - gyro.y * 0.9) * home.z * 0.35 +
               page * home.z * 0.62,
-            home.z * (1 + charge * 0.38) - enter * 5 - x * drift,
+            home.z * (1 + charge * 0.38) - x * drift,
           )
           .add(offset);
-        object.scale.setScalar(Math.max(0.001, assembly) * size * (1 - charge * 0.16));
-        const sweep = (main ? 0.45 : 1) * (i % 2 ? 1 : -1) * (page * 0.87 + enter * 0.65);
+        object.scale.setScalar(size * (1 - charge * 0.16));
+        const sweep = (main ? 0.45 : 1) * (i % 2 ? 1 : -1) * (page * 0.87 + enter * 1.32);
         object.rotation.set(
           rotation.x + d.rot.x - focus.y * 0.46 + p.spin + sweep,
           rotation.y + d.rot.y + focus.x * 0.48 + p.spin * 0.75 + sweep * 0.65,
@@ -409,8 +439,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       }
 
       // Fast multi-pass isotropic 3D sphere collision solver + velocity bounce + frustum walls.
-      const boundX = w * 0.49;
-      const boundY = h * 0.47;
+      const boundX = w * 0.5;
+      const boundY = h * 0.515;
       const collisionPasses = isMobileViewport ? 2 : 5;
       for (let pass = 0; pass < collisionPasses; pass++) {
         for (let i = 0; i < pieces.length; i++) {
@@ -503,7 +533,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
           }
 
           // Clamp cleanly inside visible hero box & safe Z range (never clips camera near plane).
-          const pad = Math.min(pieceBounds[i].rXY * a.object.scale.x * 0.48, 1.35);
+          const pad = pieceBounds[i].rXY * a.object.scale.x * 0.055;
           const minX = -boundX + pad;
           const maxX = boundX - pad;
           const minY = -boundY + pad;
@@ -544,9 +574,9 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
         }
       }
 
-      shade(camera, canvas, Math.min(1, elapsed / 1400));
+      shade(camera);
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(tick);
+      if (active || charge > 0.002) frame = requestAnimationFrame(tick);
     }
     let visible = true;
     function resume() {
@@ -565,10 +595,11 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     });
     visibility.observe(canvas);
     const dialog = new MutationObserver(resume);
-    document.querySelectorAll('dialog').forEach((d) =>
-      dialog.observe(d, { attributes: true, attributeFilter: ['open'] }),
-    );
+    // Panels mount their dialog on demand as a direct sibling of main.
+    const app = canvas.closest('.animated');
+    if (app) dialog.observe(app, { childList: true });
     document.addEventListener('visibilitychange', resume);
+    reduced.addEventListener('change', resume);
     function lost(e: Event) {
       e.preventDefault();
       cancelAnimationFrame(frame);
@@ -580,9 +611,6 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
     }
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', restored);
-    window.addEventListener('pointerdown', enableGyro, { passive: true });
-    window.addEventListener('touchend', enableGyro, { passive: true });
-    window.addEventListener('click', enableGyro, { passive: true });
     tick(performance.now());
     onReady(true);
     return () => {
@@ -592,10 +620,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       visibility.disconnect();
       window.removeEventListener('deviceorientation', onOrientation);
       window.removeEventListener('deviceorientationabsolute', onOrientation as EventListener);
-      window.removeEventListener('pointerdown', enableGyro);
-      window.removeEventListener('touchend', enableGyro);
-      window.removeEventListener('click', enableGyro);
       document.removeEventListener('visibilitychange', resume);
+      reduced.removeEventListener('change', resume);
       canvas.removeEventListener('pointerdown', press);
       canvas.removeEventListener('pointerup', release);
       canvas.removeEventListener('pointercancel', release);

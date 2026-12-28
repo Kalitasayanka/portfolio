@@ -1,6 +1,10 @@
+import { mode, chooseMotion, type Mode } from './motionPreference';
+import { reducedMotion } from './motionPreference';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ArrowUpRight,
   Check,
@@ -21,8 +25,10 @@ export function getYouTubeId(url: string): string | null {
     const host = parsed.hostname.replace(/^www\./, '');
     if (host === 'youtu.be') return parsed.pathname.slice(1).split('/')[0] || null;
     if (host === 'youtube.com' || host === 'm.youtube.com') {
-      if (parsed.pathname.startsWith('/embed/')) return parsed.pathname.slice(7).split('/')[0] || null;
-      if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.slice(8).split('/')[0] || null;
+      if (parsed.pathname.startsWith('/embed/'))
+        return parsed.pathname.slice(7).split('/')[0] || null;
+      if (parsed.pathname.startsWith('/shorts/'))
+        return parsed.pathname.slice(8).split('/')[0] || null;
       return parsed.searchParams.get('v') || null;
     }
     return null;
@@ -148,7 +154,9 @@ function Contact({ project }: { project?: Project }) {
   const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent' | 'activate' | 'fallback'>(
     'idle',
   );
-  const [draft, setDraft] = useState<{ subject: string; body: string; mailto: string } | null>(null);
+  const [draft, setDraft] = useState<{ subject: string; body: string; mailto: string } | null>(
+    null,
+  );
   const [draftCopied, setDraftCopied] = useState('');
   const sending = sendState === 'sending';
   const feedback = useRef<HTMLDivElement>(null);
@@ -364,7 +372,9 @@ function Contact({ project }: { project?: Project }) {
               <button
                 type="button"
                 className="pill small"
-                onClick={() => copyText(`Subject: ${draft.subject}\n\n${draft.body}`, setDraftCopied)}
+                onClick={() =>
+                  copyText(`Subject: ${draft.subject}\n\n${draft.body}`, setDraftCopied)
+                }
               >
                 {draftCopied === 'Copied' ? <Check size={16} /> : <Copy size={16} />}
                 {draftCopied === 'Copied' ? 'Copied message' : 'Copy message'}
@@ -378,18 +388,20 @@ function Contact({ project }: { project?: Project }) {
   );
 }
 
-function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
+function CaseStudy({
+  p,
+  onContact,
+  next,
+  onNext,
+}: {
+  p: Project;
+  onContact: () => void;
+  next?: Project;
+  onNext: (project: Project) => void;
+}) {
   const isLiveSite = Boolean(p.playUrl && /^https?:\/\//i.test(p.playUrl));
   return (
     <>
-      {p.image ? (
-        <img className="case-cover" src={p.image} alt="" />
-      ) : (
-        <VirtualSystemWindow
-          project={p}
-          initialPlayUrl={isLiveSite ? p.playUrl : undefined}
-        />
-      )}
       <div className="case-text">
         <span className="small">
           {p.year} &nbsp; / &nbsp; {p.engine} &nbsp; / &nbsp; {p.status}
@@ -437,23 +449,55 @@ function CaseStudy({ p, onContact }: { p: Project; onContact: () => void }) {
           </button>
         </div>
       </div>
+      {p.cover && <img className="case-art" src={p.cover} alt="" />}
+      {p.image ? (
+        <img className="case-cover" src={p.image} alt="" />
+      ) : (
+        <VirtualSystemWindow project={p} initialPlayUrl={isLiveSite ? p.playUrl : undefined} />
+      )}
+      {next && (
+        <button className="next-case" onClick={() => onNext(next)}>
+          <span>{next.title}</span>
+          <span className="micro">
+            Next project <ArrowRight strokeWidth={1.5} />
+          </span>
+        </button>
+      )}
     </>
   );
 }
 
 interface Props {
+  gallery: Project[];
   panel: Panel;
   onChange: (value: Panel | null) => void;
   journey: boolean;
   reelUrls: string[];
   onNavigate: (id: string) => void;
 }
-export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props) {
+export function Panels({ panel, gallery, onChange, journey, reelUrls, onNavigate }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [context, setContext] = useState<Project>();
+  const initial = useRef(panel);
+  const intro =
+    initial.current === panel && typeof panel !== 'string' ? panel.cover || panel.image : null;
   const kind = typeof panel === 'string' ? panel : 'case';
   useEffect(() => {
     const dialog = ref.current!;
+    const art = document.activeElement?.closest('.project')?.querySelector('.artwork');
+    if (art && kind === 'case') {
+      const r = art.getBoundingClientRect();
+      dialog.style.setProperty(
+        '--origin',
+        [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left]
+          .map((v) => v + 'px')
+          .join(' '),
+      );
+      dialog.style.setProperty('--cx', r.left + r.width / 2 - innerWidth / 2 + 'px');
+      dialog.style.setProperty('--cy', r.top + r.height / 2 - innerHeight / 2 + 'px');
+      dialog.style.setProperty('--sx', String(r.width / innerWidth));
+      dialog.style.setProperty('--sy', String(r.height / innerHeight));
+    }
     dialog.showModal();
     return () => dialog.close();
   }, []);
@@ -461,24 +505,115 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
     ref.current!.scrollTop = 0;
     ref.current!.querySelector('button')?.focus({ preventScroll: true });
   }, [panel]);
-  const close = () => onChange(null);
+  const closing = useRef(false);
+  function close() {
+    const dialog = ref.current;
+    if (!dialog || reducedMotion.matches || kind === 'reel') {
+      onChange(null);
+      return;
+    }
+    if (closing.current) return;
+    closing.current = true;
+    const origin = dialog.style.getPropertyValue('--origin');
+    const exit = dialog.animate(
+      kind === 'case' && origin
+        ? [
+            { clipPath: 'inset(0 round 0)', opacity: 1 },
+            { clipPath: 'inset(' + origin + ' round 1.35vw)', opacity: 0 },
+          ]
+        : [
+            { opacity: 1, translate: '0' },
+            { opacity: 0, translate: '0 20px' },
+          ],
+      {
+        duration: kind === 'case' ? 470 : 225,
+        easing: 'cubic-bezier(.46,0,.2,1)',
+        fill: 'forwards',
+      },
+    );
+    exit.onfinish = () => onChange(null);
+  }
+  const next =
+    typeof panel === 'object' && gallery.length > 1
+      ? gallery[(gallery.findIndex((p) => p.id === panel.id) + 1) % gallery.length]
+      : undefined;
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = track.current!;
+    if (typeof panel === 'string') return;
+    const horizontal = () => el.scrollWidth > el.clientWidth && !el.querySelector('.fullscreen');
+    const wheel = (event: WheelEvent) => {
+      if (!horizontal() || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY))
+        return;
+      const inner = (event.target as HTMLElement).closest<HTMLElement>(
+        '.vm-code-viewer,.vm-file-list,.vm-log-box,.case-text',
+      );
+      if (
+        inner &&
+        inner.scrollHeight > inner.clientHeight &&
+        (event.deltaY < 0
+          ? inner.scrollTop > 0
+          : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1)
+      )
+        return;
+      event.preventDefault();
+      el.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 18 : 1);
+    };
+    const keys = (e: KeyboardEvent) => {
+      if (
+        !horizontal() ||
+        !['ArrowLeft', 'ArrowRight'].includes(e.key) ||
+        (e.target as Element).closest('.case-browser')
+      )
+        return;
+      e.preventDefault();
+      el.scrollBy({
+        left: innerWidth * (e.key === 'ArrowLeft' ? -0.65 : 0.65),
+        behavior: reducedMotion.matches ? 'instant' : 'smooth',
+      });
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('keydown', keys);
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      window.removeEventListener('keydown', keys);
+    };
+  }, [panel]);
+
   return (
     <dialog
       data-lenis-prevent
       ref={ref}
       className={'panel ' + kind + '-panel'}
       aria-label={typeof panel === 'string' ? panel : panel.title}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className="close-wrap">
-        <button className="close" onClick={close} aria-label="Close">
-          <X size={18} />
-        </button>
-      </div>
-      <div className="panel-body">
+      {intro && kind === 'case' && <img className="case-zoom" src={intro} alt="" />}
+      {kind === 'case' ? (
+        <div className="case-header">
+          <span>{PROFILE.fullName}</span>
+          <button className="micro" onClick={close}>
+            <ArrowLeft size={15} />
+            Back
+          </button>
+          <button className="micro" onClick={() => onChange('contact')}>
+            Let’s talk
+          </button>
+        </div>
+      ) : (
+        <div className="close-wrap">
+          <button className="close" onClick={close} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+      )}
+      <div className="panel-body" ref={track} key={typeof panel === 'string' ? panel : panel.id}>
         {panel === 'menu' && (
           <>
             <h2 className="menu-title">Menu</h2>
@@ -510,6 +645,14 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
                 </button>
               ))}
             </nav>
+            <label className="motion-mode micro">
+              Motion{' '}
+              <select defaultValue={mode} onChange={(e) => chooseMotion(e.target.value as Mode)}>
+                <option value="auto">System</option>
+                <option value="full">Full</option>
+                <option value="reduce">Reduced</option>
+              </select>
+            </label>
             <Socials />
           </>
         )}
@@ -518,6 +661,8 @@ export function Panels({ panel, onChange, journey, reelUrls, onNavigate }: Props
         {typeof panel !== 'string' && (
           <CaseStudy
             p={panel}
+            next={next}
+            onNext={onChange}
             onContact={() => {
               setContext(panel);
               onChange('contact');

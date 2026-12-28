@@ -163,7 +163,53 @@ const STICKERS: StickerItem[] = [
     ),
   },
 ];
-
+const badges = [
+  ['★', '#ff315c', 5, 72],
+  ['✦', '#fff136', 78, 12],
+  ['♥', '#fb276d', 63, 76],
+  ['✿', '#fc46ff', 19, 42],
+  ['☺', '#ffeb00', 67, 31],
+  ['✶', '#90ff37', 39, 7],
+  ['✦', '#5bf7fa', 84, 60],
+  ['★', '#ff8b18', 28, 14],
+  ['☺', '#9afb41', -2, 9],
+  ['♥', '#ff3957', 89, 24],
+  ['✿', '#fa6cff', 96, 82],
+  ['✶', '#e0ff40', 44, 65],
+] as const;
+badges.forEach(([icon, fill, x, y], i) =>
+  STICKERS.push({
+    id: 'symbol' + i,
+    baseX: x + '%',
+    baseY: y + '%',
+    size: 54 + ((i * 41) % 74),
+    rotate: ((i % 3) - 1) * 21,
+    burstX: (50 - x) * 8,
+    burstY: (50 - y) * 5,
+    bobPhase: i,
+    render: () => (
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        {[12, 5, 0].map((stroke, j) => (
+          <text
+            key={j}
+            x="60"
+            y="92"
+            textAnchor="middle"
+            fontFamily="Segoe UI Symbol,Arial,sans-serif"
+            fontWeight="bold"
+            fontSize="88"
+            strokeLinejoin="round"
+            stroke={j === 0 ? 'white' : 'black'}
+            strokeWidth={stroke}
+            fill={fill}
+          >
+            {icon}
+          </text>
+        ))}
+      </svg>
+    ),
+  }),
+);
 export const DieCutStickers = forwardRef<DieCutStickersHandle>(function DieCutStickers(_, ref) {
   const elRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dragOffsets = useRef<{ x: number; y: number }[]>(STICKERS.map(() => ({ x: 0, y: 0 })));
@@ -177,23 +223,22 @@ export const DieCutStickers = forwardRef<DieCutStickersHandle>(function DieCutSt
 
   useImperativeHandle(ref, () => ({
     update: (reveal: number, time: number) => {
-      const clamped = Math.max(0, Math.min(1, reveal));
-      // Springy overshoot curve for snappy sticker pop!
-      const t = 1 - clamped;
-      const spring = 1 - t * t * t * (1 - clamped * 1.4);
-
       for (let i = 0; i < STICKERS.length; i++) {
         const el = elRefs.current[i];
         if (!el) continue;
         const item = STICKERS[i];
+        const delay = (i % 4) * 0.065;
+        const clamped = Math.max(0, Math.min(1, (reveal - delay) / (1 - delay)));
+        const t = 1 - clamped;
+        const spring = 1 - t * t * (1 - 2.3 * clamped);
         const drag = dragOffsets.current[i];
 
         const bobY = Math.sin(time * 1.7 + item.bobPhase) * 4 * clamped;
         const bobRot = Math.cos(time * 1.3 + item.bobPhase) * 1.8 * clamped;
         const scale = 0.22 + spring * 0.78;
         const tx = (1 - spring) * item.burstX + drag.x;
-        const ty = (1 - spring) * item.burstY + bobY + drag.y;
-        const rot = item.rotate + bobRot + (1 - spring) * (item.burstX > 0 ? 24 : -24);
+        const ty = (1 - spring) * (innerHeight * 0.83 + item.burstY) + bobY + drag.y;
+        const rot = item.rotate + bobRot + (1 - spring) * (item.burstX > 0 ? 110 : -110);
 
         el.style.opacity = clamped > 0.02 ? String(Math.min(1, clamped * 1.5)) : '0';
         el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale}) rotate(${rot}deg)`;

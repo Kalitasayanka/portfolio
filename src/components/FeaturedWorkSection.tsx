@@ -1,6 +1,7 @@
+import { Kinetic, Cascade } from './Kinetic';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WaveText } from './Motion';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { PROFILE, type Project } from '../data/portfolio';
 import { fetchGitHubProjects, initialProjects } from '../utils/githubProjects';
 import { VirtualCardPreview } from './VirtualProjectRunner';
@@ -50,7 +51,7 @@ export function FeaturedWorkSection({
   onSelectProject,
 }: {
   motion: boolean;
-  onSelectProject: (p: Project) => void;
+  onSelectProject: (p: Project, list: Project[]) => void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState('ALL');
@@ -81,27 +82,29 @@ export function FeaturedWorkSection({
   return (
     <section id="work" tabIndex={-1} className="work section">
       <div className="work-head">
-        <h2>
-          <WaveText text="Featured work" />
-          {projects.length > 0 && <sup>({String(projects.length).padStart(2, '0')})</sup>}
+        <h2 className="rise">
+          <Kinetic text="Featured Work" />
         </h2>
-        {categories.length > 2 && (
-          <div className="filters" role="group" aria-label="Filter projects">
-            {categories.map((cat) => (
-              <button
-                className="small"
-                key={cat}
-                aria-pressed={filter === cat}
-                onClick={() => {
-                  setFilter(cat);
-                }}
-              >
-                {cat === 'IITM LAB' ? 'IITM Lab' : cat[0] + cat.slice(1).toLowerCase()}
-              </button>
-            ))}
-          </div>
-        )}
+        <p className="micro rise">
+          <Cascade text="Selected projects in game development, interactive design and real-time graphics." />
+        </p>
       </div>
+      {categories.length > 2 && (
+        <div className="filters rise" role="group" aria-label="Filter projects">
+          {categories.map((cat) => (
+            <button
+              className="small"
+              key={cat}
+              aria-pressed={filter === cat}
+              onClick={() => {
+                setFilter(cat);
+              }}
+            >
+              {cat === 'IITM LAB' ? 'IITM Lab' : cat[0] + cat.slice(1).toLowerCase()}
+            </button>
+          ))}
+        </div>
+      )}
 
       {status === 'loading' && !githubProjects.length && (
         <p className="small" role="status" style={{ color: 'var(--ink-muted)', padding: '32px 0' }}>
@@ -149,9 +152,28 @@ export function FeaturedWorkSection({
               key={filter + p.id}
               aria-haspopup="dialog"
               aria-label={'View ' + p.title + ' project details'}
-              onClick={() => onSelectProject(p)}
+              onPointerMove={(e) => {
+                const el = e.currentTarget;
+                const bounds = el.getBoundingClientRect();
+                el.style.setProperty(
+                  '--px',
+                  ((e.clientX - bounds.left) / bounds.width) * 100 + '%',
+                );
+                el.style.setProperty(
+                  '--py',
+                  ((e.clientY - bounds.top) / bounds.height) * 100 + '%',
+                );
+              }}
+              onClick={(e) => {
+                e.currentTarget.focus({ preventScroll: true });
+                onSelectProject(p, projects);
+              }}
             >
-              {p.image ? (
+              {p.cover ? (
+                <span className="artwork">
+                  <img loading="lazy" src={p.cover} alt="" />
+                </span>
+              ) : p.image ? (
                 <span className="artwork">
                   <img alt="" loading="lazy" decoding="async" src={p.image} />
                 </span>
@@ -164,12 +186,10 @@ export function FeaturedWorkSection({
                   )}
                 </span>
               )}
-              <span className="small">
-                <span className="project-index">{p.index}</span>
-                {p.tags.join('  ·  ')}
-              </span>
+              <span className="small">{p.tags.join('  ·  ')}</span>
               <span className="project-name">
-                <WaveText text={p.title} /> <ArrowUpRight className="arrow-icon arrow-out" />
+                <ArrowRight strokeWidth={1.45} />
+                <WaveText text={p.title} />
               </span>
             </button>
           );

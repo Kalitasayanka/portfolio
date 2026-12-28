@@ -1,30 +1,32 @@
+import { Kinetic, Cascade } from './Kinetic';
+import { reducedMotion } from './motionPreference';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plot } from './Plot';
-import { WaveText } from './Motion';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Ribbon } from './Ribbon';
 import { PROFILE, SKILLS } from '../data/portfolio';
 import { getYouTubeEmbedUrl } from './Panels';
 
 export function StorySection({
   motion,
+  muted,
   paused = false,
   reelUrls,
   onOpenReel,
 }: {
   motion: boolean;
+  muted: boolean;
   paused?: boolean;
   reelUrls: string[];
   onOpenReel: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [muted, setMuted] = useState(false);
   const [previewRequested, setPreviewRequested] = useState(false);
   const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
 
   const pausedRef = useRef(paused);
   const mutedRef = useRef(muted);
-  const audioConfirmedRef = useRef(false);
   pausedRef.current = paused;
   mutedRef.current = muted;
 
@@ -51,8 +53,7 @@ export function StorySection({
   const syncPlayback = useCallback(() => {
     if (!previewLoaded || pausedRef.current) return;
     sendCommand('playVideo');
-    const canUnmute = Boolean(navigator.userActivation?.hasBeenActive);
-    if (mutedRef.current || !canUnmute) {
+    if (mutedRef.current) {
       sendCommand('mute');
     } else {
       sendCommand('setVolume', [80]);
@@ -70,8 +71,9 @@ export function StorySection({
       );
     };
     pingListening();
+    let attempts = 0;
     const timer = window.setInterval(() => {
-      if (playerReady) {
+      if (playerReady || ++attempts > 32) {
         window.clearInterval(timer);
         return;
       }
@@ -80,10 +82,14 @@ export function StorySection({
     return () => window.clearInterval(timer);
   }, [previewLoaded, playerReady, paused]);
 
-  // Listen to YouTube player state so we know when unmuted audio is active.
+  // Keep the preview in sync when the embedded player finishes loading.
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://www.youtube.com') return;
+      if (
+        event.origin !== 'https://www.youtube.com' ||
+        event.source !== iframeRef.current?.contentWindow
+      )
+        return;
       let data: { event?: string; info?: { muted?: boolean; playerState?: number } } | null = null;
       try {
         data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
@@ -96,14 +102,13 @@ export function StorySection({
         syncPlayback();
       } else if (data.event === 'infoDelivery' && data.info) {
         setPlayerReady(true);
-        if (data.info.muted === false && data.info.playerState === 1) {
-          audioConfirmedRef.current = true;
-        }
+        if (data.info.playerState === 1) setPlaying(true);
         // Recover cleanly if a browser/embed pauses playback while still unpaused on the site.
         if (data.info.playerState === 2 && !pausedRef.current) {
           sendCommand('playVideo');
         }
       } else if (data.event === 'onStateChange' && typeof data.info === 'number') {
+        if (data.info === 1) setPlaying(true);
         if (data.info === 2 && !pausedRef.current) {
           sendCommand('playVideo');
         }
@@ -122,66 +127,63 @@ export function StorySection({
   useEffect(() => {
     if (paused) {
       setPreviewLoaded(false);
+      setPlaying(false);
       setPlayerReady(false);
-      audioConfirmedRef.current = false;
     }
   }, [paused]);
 
-  // Unmute cleanly on the very first user gesture anywhere if browser autoplay policy deferred audio.
-  useEffect(() => {
-    if (!previewLoaded || paused) return;
-    const unlock = () => {
-      if (pausedRef.current || mutedRef.current) return;
-      sendCommand('playVideo');
-      sendCommand('setVolume', [80]);
-      sendCommand('unMute');
-    };
-    const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'click'];
-    events.forEach((ev) => window.addEventListener(ev, unlock, { capture: true, passive: true }));
-    return () => {
-      events.forEach((ev) => window.removeEventListener(ev, unlock, { capture: true }));
-    };
-  }, [previewLoaded, paused, sendCommand]);
-
   return (
     <section className="story section" id="story" tabIndex={-1}>
+      <Ribbon />
       <div className="story-text">
-        <div className="story-lead">
-          <h2>
-            <WaveText text="Worlds made" />
-            <br />
-            <WaveText text="to play." />
-          </h2>
-          <p className="small story-meta">
-            {PROFILE.fullName} &nbsp;·&nbsp; {PROFILE.university} &nbsp;·&nbsp;{' '}
-            {PROFILE.availability}
-          </p>
-        </div>
+        <h2 className="rise">
+          <Kinetic text="From Code" />
+          <Kinetic text="to Playable Worlds" line={1} />
+        </h2>
         <div className="story-body">
-          <div className="story-copy">
+          <div className="story-copy rise">
             <p>
-              I’m an indie game developer and student at {PROFILE.university}, building procedural
-              maps, rich 3D environments, and tactile gameplay systems built to feel responsive at
-              every frame.
+              <Cascade
+                text={
+                  'I’m an indie game developer and student at ' +
+                  PROFILE.university +
+                  '. I use Unreal Engine, Unity and Blender to build procedural landscapes, responsive controls and real-time effects.'
+                }
+              />
             </p>
-            <p>
-              Specializing in <strong>Unreal Engine 5</strong>, <strong>Unity</strong>, and{' '}
-              <strong>Blender</strong>, I architect performance-critical systems in{' '}
-              <strong>C++</strong> and <strong>C#</strong> and offload heavy world-generation and
-              simulation workloads onto the GPU with <strong>CUDA</strong>.
-            </p>
-          </div>
-          <div className="story-skills" aria-label="Technical disciplines">
-            {SKILLS.map((skill) => (
-              <div className="story-skill" key={skill.group}>
-                <h3>{skill.group}</h3>
-                <p>{skill.items.join(' · ')}</p>
+            <details
+              onToggle={(event) => {
+                const details = event.currentTarget;
+                if (details.open)
+                  requestAnimationFrame(() =>
+                    details.scrollIntoView({
+                      block: 'nearest',
+                      behavior: reducedMotion.matches ? 'instant' : 'smooth',
+                    }),
+                  );
+              }}
+            >
+              <summary className="round-link">My toolkit</summary>
+              <div className="story-skills">
+                {SKILLS.map((skill) => (
+                  <div key={skill.group}>
+                    <h3>{skill.group}</h3>
+                    <p>{skill.items.join(' · ')}</p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </details>
           </div>
         </div>
       </div>
       <div className="reel-cover-wrap">
+        <div className="ticks above" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
         <div className="reel-frame">
           <a
             href="#showreel"
@@ -192,12 +194,19 @@ export function StorySection({
               onOpenReel();
             }}
           >
-            <img loading="lazy" src="./images/showreel-core.webp" alt="" width="1344" height="768" />
+            <img
+              loading="lazy"
+              src="./images/showreel-core.webp"
+              alt=""
+              width="1344"
+              height="768"
+            />
             {inlineReelUrl && previewRequested && !paused && (
               <iframe
                 onLoad={() => setPreviewLoaded(true)}
                 ref={iframeRef}
                 className="reel-cover-embed"
+                style={{ opacity: playing ? 1 : 0, transition: 'opacity .45s' }}
                 title={`${PROFILE.fullName} showreel preview`}
                 src={inlineReelUrl}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -208,24 +217,18 @@ export function StorySection({
             )}
             {motion && !inlineReelUrl && <Plot index={0} />}
           </a>
-          {inlineReelUrl && (
-            <button
-              type="button"
-              className="reel-audio-toggle small"
-              aria-label={muted ? 'Unmute showreel music' : 'Mute showreel music'}
-              aria-pressed={!muted}
-              onClick={() => {
-                setMuted((value) => {
-                  const next = !value;
-                  if (!next) audioConfirmedRef.current = false;
-                  return next;
-                });
-              }}
-            >
-              {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-              <span>{muted ? 'Sound off' : 'Sound on'}</span>
-            </button>
-          )}
+        </div>
+        <span className="reel-label" aria-hidden="true">
+          <span>Play</span>
+          <i />
+          <span>Reel</span>
+        </span>
+        <div className="ticks" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
         </div>
       </div>
     </section>

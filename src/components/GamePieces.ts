@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
-import { phase } from '../utils/seed';
 import { marks } from '../data/marks';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -33,17 +32,13 @@ export function studio(renderer: T.WebGLRenderer) {
     mesh.rotateZ(tilt);
     room.add(mesh);
   };
-  panel(-4, 7, 3, 10, 5, 3.6, 0xf3faff, -0.35);
-  panel(0, 6, -5, 11, 2, 7);
-  panel(6, 2, -3, 1.2, 9, 9, 0x98a0ff, 0.25);
-  panel(-7, 1, -3, 2, 8, 3, 0xffffff, -0.15);
-  panel(-6, -3, 1, 1, 7, 1.3, 0x3861ff, -0.3);
-  panel(4, -6, -3, 7, 0.8, 3, 0x3b54fc);
-  panel(5, 2, 6, 4, 6, 0.58, 0x8bb5ff, -0.45);
-  panel(-3, 2, 7, 5, 4, 0.47, 0xecefff, 0.35);
-  panel(-6, 0, 5, 0.53, 10, 3.25, 0xf4faff, 0.35);
-  panel(-1, -5, -6, 11, 3, 2.6, 0x95acff, 0.32);
-  panel(3, -4, 3, 3, 0.38, 1.8, 0xf1efff, -0.22);
+  panel(-4, 7, 3, 9, 4.2, 1.95, 0xffffff, -0.35);
+  panel(0, 6, -5, 10, 1.7, 5);
+  panel(6, 2, -3, 1.2, 8, 6, 0xe6e8ff, 0.25);
+  panel(-7, 1, -3, 1.2, 8, 4, 0xffffff, -0.15);
+  panel(4, -6, -3, 7, 0.8, 1.1, 0x374dff);
+  panel(-6, 0, 5, 0.72, 10, 5.6, 0xffffff, 0.35);
+  panel(3, -4, 3, 3, 0.38, 1.2, 0xf1efff, -0.22);
   const generator = new T.PMREMGenerator(renderer);
   const env = generator.fromScene(room, 0.01, 0.1, 50);
   generator.dispose();
@@ -137,10 +132,31 @@ function pad(top: T.Material, edge: T.Material, base: T.Material, inset: T.Mater
   return g;
 }
 
-function ring(mat: T.Material, tube = 0.27) {
-  const g = new T.Group();
-  add(g, new T.TorusGeometry(1 - tube, tube, 64, 120), mat);
-  return g;
+// Six bored arms share one turned profile, including the inner wall of each bore.
+function connectorGeometry() {
+  const profile = [
+    [0.36, 0.18],
+    [0.327, 0.34],
+    [0.317, 0.41],
+    [0.315, 0.47],
+    [0.315, 0.986],
+    [0.311, 0.997],
+    [0.301, 1],
+    [0.104, 1],
+    [0.094, 0.996],
+    [0.09, 0.986],
+    [0.09, 0.49],
+    [0, 0.49],
+  ].map(([x, y]) => new T.Vector2(x, y));
+  const arm = new T.LatheGeometry(profile, 48);
+  return mergeGeometries([
+    arm,
+    arm.clone().rotateX(PI),
+    arm.clone().rotateX(PI / 2),
+    arm.clone().rotateX(-PI / 2),
+    arm.clone().rotateZ(PI / 2),
+    arm.clone().rotateZ(-PI / 2),
+  ]);
 }
 
 function stick(grip: T.Material, shell: T.Material, metal: T.Material, trim: T.Material) {
@@ -233,7 +249,6 @@ function stick(grip: T.Material, shell: T.Material, metal: T.Material, trim: T.M
 export function shadePieces(pieces: ReturnType<typeof gamePieces>) {
   const blockers = pieces.filter((p) => p.depth > -2);
   const occluders = blockers.map(() => new T.Vector4());
-  const sweep = { value: new T.Vector4(1, 1, 1, phase) };
   const cameraDepth = { value: 0 };
   const materials = new Set<T.MeshStandardMaterial>();
   pieces.forEach((p) =>
@@ -243,17 +258,16 @@ export function shadePieces(pieces: ReturnType<typeof gamePieces>) {
   );
   materials.forEach((material) => {
     material.onBeforeCompile = (shader) => {
-      shader.uniforms.sweep = sweep;
       shader.uniforms.cameraDepth = cameraDepth;
       shader.uniforms.blockers = { value: occluders };
       shader.fragmentShader =
-        'uniform vec4 sweep; uniform float cameraDepth; uniform vec4 blockers[' +
+        'uniform float cameraDepth; uniform vec4 blockers[' +
         blockers.length +
         '];\n' +
         shader.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
-        float exposure = mix(0.28, 1.0, smoothstep(-3.5, 2.1, cameraDepth - vViewPosition.z));
+        float exposure = mix(0.12, 1.0, smoothstep(-4.2, 2.7, cameraDepth - vViewPosition.z));
         for (int i=0; i<${blockers.length}; i++) {
           vec3 delta=blockers[i].xyz + vViewPosition;
           float d2=dot(delta,delta) + 0.001;
@@ -263,26 +277,14 @@ export function shadePieces(pieces: ReturnType<typeof gamePieces>) {
           exposure *= 1.0 - 0.8 * coverage * facing;
         }
         outgoingLight *= exposure;
-        // Plot the profile of each piece in blue before exposing its finish.
-        if (sweep.z < 1.0) {
-          vec2 uv=gl_FragCoord.xy/sweep.xy;
-          float offset=0.047*sin(uv.y*11.+sweep.w)+.085*(1.-uv.y);
-          float front=sweep.z*1.4-uv.x-offset-.09;
-          float contour=pow(1.-abs(normal.z),2.);
-          float lines=smoothstep(.79,1.,cos(uv.y*174.+uv.x*22.));
-          vec3 draft=vec3(.045,.11,.65)*(.35+contour+lines*.55);
-          outgoingLight=mix(draft,outgoingLight,smoothstep(-.11,.09,front));
-          outgoingLight+=vec3(.15,.24,.55)*exp(-120.*abs(front));
-        }
         #include <opaque_fragment>
         float grain = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
-        gl_FragColor.rgb *= 1.0+grain*.063;
+        gl_FragColor.rgb *= 1.0+grain*.024;
       `,
         );
     };
   });
-  return (camera: T.Camera, canvas: HTMLCanvasElement, build: number) => {
-    sweep.value.set(canvas.width, canvas.height, build, phase);
+  return (camera: T.Camera) => {
     cameraDepth.value = camera.position.z;
     blockers.forEach(({ object }, i) => {
       const v = object.position;
@@ -330,17 +332,20 @@ function symbol(name: Mark, material: T.MeshStandardMaterial, depth: number, bev
 export function gamePieces() {
   const finish = (color: number, metalness: number, roughness: number) =>
     new T.MeshStandardMaterial({ color, metalness, roughness });
-  const porcelain = finish(0xe0e4ed, 0.28, 0.25);
-  const silver = finish(0xc4d0e6, 0.6, 0.29);
-  const carbon = finish(0x101219, 0.4, 0.34);
-  const blue = finish(0x164aff, 0.21, 0.3);
-  const white = finish(0xf9fbff, 0.08, 0.32);
-  const navy = finish(0x070f63, 0.55, 0.34);
-  const chrome = finish(0xdce2ed, 0.97, 0.16);
-  const rubber = finish(0x191b23, 0.12, 0.51);
-  const cobalt = finish(0x0015f7, 0.42, 0.27);
-  const key = new T.Group();
-  add(key, extrude(cross(0.92, 0.252, 0.12), 0.54, 0.08), cobalt);
+  const porcelain = finish(0xd9d9d9, 0.13, 0.245);
+  const silver = finish(0xbebec3, 0.38, 0.32);
+  const carbon = finish(0x08080b, 0.15, 0.155);
+  const blue = finish(0x101ac9, 0.28, 0.42);
+  const white = finish(0xffffff, 0.12, 0.24);
+  const chrome = finish(0xe4e4ec, 0.91, 0.15);
+  const rubber = finish(0x151517, 0.08, 0.53);
+  const cobalt = finish(0x000cdb, 0.39, 0.14);
+  const joint = connectorGeometry();
+  const connector = (material: T.Material) => {
+    const group = new T.Group();
+    add(group, joint, material);
+    return group;
+  };
   const badge = (
     name: Mark,
     shell: T.MeshStandardMaterial,
@@ -371,10 +376,13 @@ export function gamePieces() {
       add(g, geo.rotateX(PI / 2), shell);
       add(g, new T.TorusGeometry(0.994, 0.009, 8, 96), silver, -0.07);
     }
-    const logo = symbol(name, face, 0.05, 0.003);
+    const logo = symbol(name, face, 0.074, 0.004);
     logo.scale.setScalar(square ? 0.77 : 0.913);
     logo.position.z = 0.237;
-    g.add(logo);
+    const back = logo.clone();
+    back.rotation.y = PI;
+    back.position.z *= -1;
+    g.add(logo, back);
     return g;
   };
   const place = (
@@ -400,117 +408,140 @@ export function gamePieces() {
   });
   // Centre offsets and diameter are in the same units so the pieces stay
   // packed as the stage changes shape. The last four values set depth and tilt.
-  const dpad = pad(cobalt, carbon, navy, navy);
+  const dpad = pad(cobalt, carbon, blue, carbon);
   const analog = stick(rubber, carbon, chrome, cobalt);
   return [
-    // Front row
     place(
-      symbol('Playstation', porcelain, 0.245, 0.014),
-      [-0.017, -0.02, 0.48],
-      [-0.025, -0.042, 0.468],
-      4.72,
-      -0.2,
-      -0.38,
+      symbol('Playstation', cobalt, 0.42, 0.023),
+      [-0.035, -0.06, 0.58],
+      [-0.045, -0.04, 0.61],
+      4.75,
+      -0.22,
+      -0.34,
       -0.14,
     ),
-    place(dpad, [-0.379, 0.107, 0.476], [-0.264, 0.224, 0.394], 2.62, -0.32, -0.54, -0.47),
     place(
-      badge('Rockstargames', porcelain, carbon, true),
-      [0.348, 0.044, 0.35],
-      [0.265, 0.19, 0.324],
-      2.52,
-      0.28,
-      -0.41,
-      -0.22,
+      badge('Xbox', carbon, white),
+      [-0.43, -0.148, 0.45],
+      [-0.26, -0.425, 0.44],
+      2.3,
+      0.33,
+      0.43,
+      0.19,
     ),
     place(
-      badge('Steam', carbon, porcelain),
-      [0.145, 0.314, 0.293],
-      [0.063, 0.399, 0.291],
-      1.37,
-      -0.38,
+      badge('Rockstargames', porcelain, carbon, true),
+      [0.41, 0.056, 0.419],
+      [0.24, 0.315, 0.394],
+      3.15,
+      0.23,
+      -0.45,
+      -0.25,
+    ),
+    place(
+      badge('Steam', carbon, white),
+      [0.034, 0.326, 0.385],
+      [-0.145, 0.57, 0.39],
+      2.45,
+      -0.31,
+      0.45,
+      0.16,
+    ),
+    place(dpad, [-0.416, 0.221, 0.475], [-0.306, 0.232, 0.437], 1.26, -0.38, -0.42, -0.4),
+    place(connector(cobalt), [0.68, 0.143, 0.563], [0.315, -0.21, 0.443], 0.52, -0.4, -0.2, -0.22),
+    place(
+      symbol('Nintendoswitch', white, 0.34, 0.009),
+      [0.286, -0.292, 0.393],
+      [0.126, -0.576, 0.362],
+      0.87,
       -0.32,
+      -0.37,
+      0.28,
+    ),
+    place(
+      connector(porcelain),
+      [-0.674, 0.067, 0.55],
+      [-0.26, -0.184, 0.441],
+      -0.64,
+      0.45,
+      -0.59,
+      0.36,
+    ),
+    place(analog, [0.564, -0.236, 0.44], [0.267, -0.458, 0.36], -0.7, -0.77, 0.36, 0.31),
+    place(
+      symbol('Roblox', blue, 0.43, 0.027),
+      [-0.226, -0.359, 0.39],
+      [-0.26, -0.65, 0.336],
+      -0.32,
+      0.43,
+      -0.45,
+      -0.36,
+    ),
+    place(
+      connector(carbon),
+      [-0.027, -0.227, 0.59],
+      [0.082, -0.267, 0.53],
+      -0.9,
+      -0.44,
+      0.36,
+      -0.26,
+    ),
+    place(
+      symbol('Valorant', porcelain, 0.4, 0.018),
+      [-0.221, 0.197, 0.443],
+      [-0.04, 0.404, 0.39],
+      -0.61,
+      -0.34,
+      0.28,
+      0.24,
+    ),
+    place(
+      connector(porcelain),
+      [0.39, 0.354, 0.502],
+      [0.21, 0.651, 0.455],
+      -0.84,
+      -0.69,
+      -0.47,
+      0.3,
+    ),
+    place(
+      symbol('Fortnite', silver, 0.369, 0.02),
+      [0.81, -0.114, 0.397],
+      [-0.316, 0.491, 0.366],
+      -2.7,
+      0.34,
+      -0.31,
       0.26,
     ),
     place(
-      symbol('Fortnite', silver, 0.277, 0.017),
-      [0.61, 0.045, 0.273],
-      [0.32, -0.157, 0.254],
-      1.1,
-      -0.28,
-      -0.44,
+      symbol('Leagueoflegends', porcelain, 0.32, 0.004),
+      [-0.58, 0.323, 0.355],
+      [0.27, 0.098, 0.335],
+      -2.3,
       -0.26,
+      -0.32,
+      -0.27,
     ),
-    // Partially buried in the pile
+    place(connector(blue), [0.242, 0.062, 0.585], [0.224, 0.188, 0.48], -3.6, -0.22, -0.51, 0.54),
     place(
-      badge('Xbox', blue, white),
-      [-0.235, -0.212, 0.356],
-      [-0.23, -0.341, 0.324],
-      0.54,
-      0.34,
-      0.3,
-      0.29,
-    ),
-    place(
-      symbol('Valorant', porcelain, 0.26, 0.012),
-      [0.158, -0.257, 0.335],
-      [0.131, -0.346, 0.307],
-      0.15,
-      -0.26,
-      0.42,
-      0.18,
-    ),
-    place(
-      symbol('Leagueoflegends', porcelain, 0.216, 0.004),
-      [-0.369, 0.327, 0.219],
-      [-0.208, 0.44, 0.205],
-      0.44,
-      0.24,
-      0.32,
-      0.24,
-    ),
-    place(analog, [-0.532, -0.195, 0.396], [-0.34, -0.073, 0.31], -0.64, -1.04, -0.42, -0.18),
-    place(analog.clone(), [0.454, -0.218, 0.389], [0.288, -0.49, 0.287], -0.52, -0.61, 0.45, 0.44),
-    place(
-      symbol('Roblox', blue, 0.34, 0.025),
-      [-0.609, 0.026, 0.254],
-      [-0.053, -0.529, 0.24],
-      -0.65,
-      0.41,
-      -0.61,
-      -0.18,
-    ),
-    place(
-      symbol('Nintendoswitch', silver, 0.24, 0.007),
-      [0.427, 0.289, 0.267],
-      [0.339, 0.418, 0.213],
-      -0.42,
-      0.36,
+      analog.clone(),
+      [-0.416, -0.027, 0.532],
+      [-0.085, -0.043, 0.487],
+      -3.5,
+      -1.18,
+      -0.3,
       -0.36,
-      -0.19,
     ),
-    place(ring(cobalt, 0.25), [-0.15, 0.386, 0.374], [-0.129, 0.309, 0.318], 0.19, -0.5, 0.82, -0.09),
-    // Back layer peeking through the gaps and cropped by the stage
-    place(
-      pad(carbon, chrome, rubber, rubber),
-      [0.005, 0.296, 0.565],
-      [0.08, 0.215, 0.484],
-      -2.34,
-      -0.4,
-      -0.41,
-      0.61,
-    ),
+    place(connector(carbon), [-0.864, -0.175, 0.546], [-0.24, 0.62, 0.433], -3.5, 0.6, 0.56, 0.36),
     place(
       pad(porcelain, carbon, silver, carbon),
-      [-0.015, -0.349, 0.496],
-      [0.043, -0.407, 0.454],
-      -2.65,
-      0.51,
+      [0.013, 0.347, 0.55],
+      [-0.066, -0.59, 0.47],
+      -3.5,
+      0.37,
       -0.33,
-      0.48,
+      0.52,
     ),
-    place(key, [0.314, -0.316, 0.456], [0.179, -0.219, 0.422], -2.51, -0.41, 0.59, 0.76),
-    place(ring(chrome, 0.236), [0.539, 0.135, 0.394], [0.315, 0.012, 0.315], -2.37, -0.73, 0.36, 0.29),
-    place(dpad.clone(), [-0.382, -0.138, 0.512], [-0.258, -0.21, 0.394], -3.46, 0.4, 0.52, 0.27),
+    place(dpad.clone(), [0.422, -0.319, 0.529], [0.02, 0.548, 0.452], -4.3, 0.45, 0.56, 0.33),
   ];
 }

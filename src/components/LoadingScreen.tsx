@@ -1,5 +1,5 @@
+import { reducedMotion } from './motionPreference';
 import { useEffect, useState } from 'react';
-import { PROFILE } from '../data/portfolio';
 import './loading.css';
 
 interface LoadingScreenProps {
@@ -9,7 +9,6 @@ interface LoadingScreenProps {
 
 export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
   const [progress, setProgress] = useState(8);
-  const [label, setLabel] = useState('Initializing experience');
   const [assetsDone, setAssetsDone] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
@@ -17,33 +16,23 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
   // The hero already requests the correct responsive poster. Keep below-fold work off the critical path.
   useEffect(() => {
     let cancelled = false;
-    const tasks: { name: string; run: Promise<unknown> }[] = [
-      {
-        name: 'Loading typography',
-        run: document.fonts ? document.fonts.ready : Promise.resolve(),
-      },
-      {
-        name: 'Warming up 3D hero',
-        run: import('./HeroCanvas').catch(() => null),
-      },
-      {
-        name: 'Preloading 3D journey',
-        run: import('./TunnelJourney').catch(() => null),
-      },
+    const tasks = [
+      document.fonts.ready,
+      import('./HeroCanvas'),
+      document.querySelector<HTMLImageElement>('.poster')?.decode(),
     ];
-
     let finished = 0;
-    const total = tasks.length;
-
-    tasks.forEach((task) => {
-      task.run.finally(() => {
-        if (cancelled) return;
-        finished += 1;
-        setLabel(finished >= total ? 'Preparing 3D stage' : task.name);
-        setProgress(Math.round(8 + (finished / total) * 82));
-        if (finished >= total) setAssetsDone(true);
-      });
-    });
+    for (const task of tasks) {
+      Promise.resolve(task)
+        .catch(() => null)
+        .then(() => {
+          if (cancelled) return;
+          finished++;
+          const next = Math.round(8 + (82 * finished) / tasks.length);
+          setProgress((previous) => Math.max(previous, next));
+          if (finished === tasks.length) setAssetsDone(true);
+        });
+    }
 
     // Hard safety cap so slow networks or browsers without WebGL never hang forever.
     const safety = window.setTimeout(() => {
@@ -63,9 +52,9 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
   useEffect(() => {
     if (!assetsDone || (!heroReady && !timedOut)) return;
     setProgress(100);
-    setLabel('Ready');
-    const startExit = window.setTimeout(() => setExiting(true), 80);
-    const finish = window.setTimeout(() => onDone(), 620);
+    const reduced = reducedMotion.matches;
+    const startExit = window.setTimeout(() => setExiting(true), reduced ? 0 : 295);
+    const finish = window.setTimeout(() => onDone(), reduced ? 0 : 1280);
     return () => {
       window.clearTimeout(startExit);
       window.clearTimeout(finish);
@@ -88,15 +77,18 @@ export function LoadingScreen({ heroReady, onDone }: LoadingScreenProps) {
       aria-live="polite"
       aria-label={`Loading portfolio ${progress}%`}
     >
-      <div className="loader-inner">
-        <div className="loader-top small">
-          <span>{PROFILE.fullName}</span>
-          <span>{String(progress).padStart(3, '0')}%</span>
-        </div>
-        <div className="loader-track" aria-hidden="true">
-          <div className="loader-fill" style={{ transform: `scaleX(${progress / 100})` }} />
-        </div>
-        <p className="loader-status small">{label}</p>
+      <div className="loader-track" aria-hidden="true">
+        <div className="loader-fill" style={{ transform: `scaleX(${progress / 100})` }} />
+      </div>
+      <div className="loader-count" aria-hidden="true">
+        {String(progress)
+          .padStart(3, '0')
+          .split('')
+          .map((digit, i) => (
+            <span key={i}>
+              <span style={{ transform: `translateY(-${Number(digit)}em)` }}>0123456789</span>
+            </span>
+          ))}
       </div>
     </div>
   );

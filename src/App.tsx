@@ -1,3 +1,5 @@
+import { PointerWake } from './components/PointerWake';
+import { reducedMotion } from './components/motionPreference';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -8,12 +10,10 @@ import { FeaturedWorkSection } from './components/FeaturedWorkSection';
 import { FooterSection } from './components/FooterSection';
 import { Panels, type Panel } from './components/Panels';
 import { LoadingScreen } from './components/LoadingScreen';
-import { PROFILE } from './data/portfolio';
+import { PROFILE, type Project } from './data/portfolio';
 
 import { Motion, TransitionRibbon } from './components/Motion';
-import { Ribbon } from './components/Ribbon';
 import { GlassElements } from './components/GlassElements';
-import { PageLens } from './components/PageLens';
 import { SceneBoundary } from './components/SceneBoundary';
 const TunnelJourney = lazy(() => import('./components/TunnelJourney'));
 
@@ -26,7 +26,9 @@ export default function App() {
     }
     return list;
   });
+  const [muted, setMuted] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [gallery, setGallery] = useState<Project[]>([]);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [webgl, setWebgl] = useState(false);
   const [nearJourney, setNearJourney] = useState(false);
@@ -36,13 +38,19 @@ export default function App() {
 
   useEffect(() => {
     const scroll = new Lenis({
+      smoothWheel: !reducedMotion.matches,
       autoRaf: true,
       anchors: true,
       duration: 1.35,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     });
     lenis.current = scroll;
+    const preference = () => {
+      scroll.options.smoothWheel = !reducedMotion.matches;
+    };
+    reducedMotion.addEventListener('change', preference);
     return () => {
+      reducedMotion.removeEventListener('change', preference);
       scroll.destroy();
       lenis.current = null;
     };
@@ -55,19 +63,16 @@ export default function App() {
 
   useEffect(() => {
     if (!webgl || nearJourney) return;
-    if (!loading) {
-      setNearJourney(true);
-      return;
-    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) setNearJourney(true);
       },
-      { rootMargin: '1600px' },
+      { rootMargin: '2000px' },
     );
     if (end.current) observer.observe(end.current);
     return () => observer.disconnect();
-  }, [nearJourney, webgl, loading]);
+  }, [nearJourney, webgl]);
 
   function navigate(id: string) {
     setPanel(null);
@@ -76,7 +81,8 @@ export default function App() {
       const target = document.getElementById(id);
       if (!target) return;
       target.focus({ preventScroll: true });
-      if (lenis.current) lenis.current.scrollTo(target, { force: true });
+      if (lenis.current)
+        lenis.current.scrollTo(target, { force: true, immediate: reducedMotion.matches });
       else target.scrollIntoView();
     });
   }
@@ -88,21 +94,42 @@ export default function App() {
     <div className="animated">
       {loading && <LoadingScreen heroReady={webgl} onDone={handleLoaded} />}
       <Motion journey={webgl} />
-      <PageLens motion />
       <GlassElements motion />
-      <Navbar motion onContact={contact} onMenu={() => setPanel('menu')} />
+      <PointerWake />
+      <Navbar
+        motion
+        muted={muted}
+        onSound={() => setMuted(!muted)}
+        onContact={contact}
+        onMenu={() => setPanel('menu')}
+      />
       <main>
-        <Ribbon motion paused={!!panel || loading} />
-        <HeroSection motion ready={webgl} setReady={setWebgl} onExplore={() => navigate('work')} />
+        <HeroSection motion ready={webgl} setReady={setWebgl} onExplore={() => navigate('story')} />
         <StorySection
+          muted={muted}
           motion
           paused={panel === 'reel' || loading}
           reelUrls={reelQueue}
           onOpenReel={reel}
         />
-        <FeaturedWorkSection motion onSelectProject={setPanel} />
-        {webgl && <TransitionRibbon />}
+        <FeaturedWorkSection
+          motion
+          onSelectProject={(p, list) => {
+            setGallery(list);
+            setPanel(p);
+          }}
+        />
+        <TransitionRibbon />
         <div id="journey" ref={end} className={webgl ? 'journey-slot' : ''} tabIndex={-1}>
+          {!webgl && (
+            <div className="flight-fallback">
+              <img src="./images/orbit.webp" alt="An astronaut floating above Earth" />
+              <p>
+                I build responsive game systems, procedural worlds and real-time graphics with Unity
+                and Unreal Engine.
+              </p>
+            </div>
+          )}
           {webgl && nearJourney && (
             <SceneBoundary onSupport={setWebgl}>
               <Suspense fallback={null}>
@@ -112,10 +139,11 @@ export default function App() {
           )}
         </div>
       </main>
-      <FooterSection onContact={contact} />
+      <FooterSection onContact={contact} onAbout={() => navigate('story')} />
       {panel && (
         <Panels
           panel={panel}
+          gallery={gallery}
           journey={webgl}
           reelUrls={reelQueue}
           onChange={setPanel}

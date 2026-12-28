@@ -2,6 +2,15 @@ import type { Project } from '../data/portfolio';
 
 import { owner, snapshot } from '../data/projectSnapshot';
 
+// Original editorial artwork for the grid. Demos stay accessible inside each project.
+const covers: Record<number, string> = {
+  1219099858: 'tiffy',
+  1499869581: 'letter',
+  1501891935: 'flower',
+  1512901090: 'studio',
+  1513831857: 'chipset',
+};
+
 const features: Record<number, { title: string; summary: string; tags: string[] }> = {
   1219099858: {
     title: 'Tiffy',
@@ -22,7 +31,7 @@ const features: Record<number, { title: string; summary: string; tags: string[] 
   1512901090: {
     title: 'Interactive Portfolio',
     summary:
-      'The site you’re exploring. I built the 3D scenes, scroll-driven ribbon and refractive controls with Three.js, React and TypeScript.',
+      'The site you’re exploring. I built the 3D scenes, scroll-driven ribbon and interactive controls with Three.js, React and TypeScript.',
     tags: ['Three.js', 'WebGL'],
   },
 };
@@ -76,7 +85,8 @@ function detectCategory(repo: GitHubRepo): Exclude<Project['category'], 'ALL'> {
   if (/shader|glsl|hlsl|wgsl|raymarch|vfx|render/.test(hay)) return 'SHADERS';
   if (/iitm|madras|data|\b(?:ml|ai)\b|neural|python|notebook|pandas|fastapi|flask|sql/.test(hay))
     return 'IITM LAB';
-  if (/engine|voxel|webgl|three|physics|tool|editor|compiler|sdk|framework/.test(hay)) return 'ENGINES';
+  if (/engine|voxel|webgl|three|physics|tool|editor|compiler|sdk|framework/.test(hay))
+    return 'ENGINES';
   if (/game|unity|godot|unreal/.test(hay)) return 'GAMES';
   if (/javascript|typescript|html|css|react|website/.test(hay)) return 'WEB';
   return 'GAMES';
@@ -172,6 +182,7 @@ function toProjects(repos: GitHubRepo[], cleanUser: string) {
       engine: language,
       status: 'On GitHub',
       image: '',
+      cover: covers[repo.id] ? './images/' + covers[repo.id] + '.webp' : undefined,
       accent: '#2147ea',
       summary: feature?.summary || repo.description?.trim() || `Explore ${title} on GitHub.`,
       challenge: '',

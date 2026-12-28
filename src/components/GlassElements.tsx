@@ -1,6 +1,9 @@
+import { reducedMotion } from './motionPreference';
 import { useEffect } from 'react';
 
 const SELECTOR = [
+  '.round-link',
+  '.flight-continue',
   '.pill',
   '.menu',
   '.brand',
@@ -10,7 +13,7 @@ const SELECTOR = [
   '.reel-controls button',
   '.topics button',
   '.filters button',
-  '.register button',
+  '.sound-toggle',
   '.case-browser-open',
   'nav button',
   '.skip-flight',
@@ -68,7 +71,7 @@ export function GlassElements({ motion }: { motion: boolean }) {
       const maxTilt = getMaxTilt(active.el);
       const rx = -ny * maxTilt * active.strength;
       const ry = nx * maxTilt * active.strength;
-      const shiftScale = active.el.matches('nav button,.foot-head button') ? 1.5 : 2.8;
+      const shiftScale = active.el.matches('nav button,.foot-head button') ? 2 : 11;
       const shiftX = nx * shiftScale * active.strength;
       const shiftY = ny * (shiftScale * 0.8) * active.strength;
 
@@ -94,7 +97,7 @@ export function GlassElements({ motion }: { motion: boolean }) {
     };
 
     const onMove = (e: PointerEvent) => {
-      if (!e.isPrimary) return;
+      if (reducedMotion.matches || !e.isPrimary) return;
       const hit = e.target instanceof Element ? e.target.closest<HTMLElement>(SELECTOR) : null;
       if (!hit) {
         if (active) {
