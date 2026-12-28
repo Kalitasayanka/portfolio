@@ -567,7 +567,7 @@ export function Panels({
       if (!horizontal() || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY))
         return;
       const inner = (event.target as HTMLElement).closest<HTMLElement>(
-        '.vm-code-viewer,.vm-file-list,.vm-log-box,.case-text',
+        '.vm-log-box,.case-text',
       );
       if (
         inner &&
