@@ -992,9 +992,9 @@ textarea:focus {
   padding-inline: 1.35em;
   height: var(--button);
 }
-.case-panel .case-links .pill:hover,
 .case-header button:hover {
-  background: #ffd3b2;
+  background: #001aff;
+  color: #ffffff;
 }
 .case-header {
   position: absolute;

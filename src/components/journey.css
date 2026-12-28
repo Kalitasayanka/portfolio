@@ -37,11 +37,11 @@
 .flight-copy {
   position: absolute;
   top: 50%;
-  left: 58.7%;
+  left: 59.5%;
   width: 31%;
   font: 440 1.59vw/1.32 var(--display);
   letter-spacing: -0.036em;
-  transform: translate(calc(39vw * var(--expansion, 0)), -50%)
+  transform: translate(calc(50vw * var(--expansion, 0)), -50%)
     scale(calc(1 + 0.42 * var(--expansion, 0)));
   transform-origin: center left;
 }
@@ -169,7 +169,7 @@
   }
   .flight-continue {
     min-height: 48px;
-    padding: 0.95em 1.7em;
+    padding: 0.95em 1.65em 0.95em 2.45em;
     font-size: 12px;
     bottom: max(6%, calc(22px + env(safe-area-inset-bottom)));
   }
@@ -198,7 +198,7 @@
   animation: link-in 0.71s var(--ease);
 }
 .flight-continue:hover {
-  box-shadow: 0 0 1.8em #ffffff50;
+  box-shadow: 0 10px 28px rgba(0, 26, 255, 0.38);
 }
 .flight-copy p + p .copy-word {
   animation-delay: calc(150ms + var(--beat)) !important;

@@ -1,4 +1,5 @@
 import { FrameBudget } from './FrameBudget';
+import { createHeroAtmosphere } from './AtmospherePost';
 import { reducedMotion } from './motionPreference';
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
@@ -34,6 +35,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       powerPreference: 'high-performance',
     });
     const scene = new T.Scene();
+    scene.fog = new T.Fog(0x080b16, 27, 48);
     const camera = new T.PerspectiveCamera(18, 1, 0.1, 80);
     camera.position.z = 24;
     const env = studio(renderer);
@@ -78,6 +80,10 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
 
     let isMobileViewport =
       window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
+    const rtType = context.getExtension('EXT_color_buffer_half_float')
+      ? T.HalfFloatType
+      : T.UnsignedByteType;
+    const atmosphere = createHeroAtmosphere(renderer, scene, camera, rtType, isMobileViewport);
     function pixelRatio(width: number, height: number) {
       return Math.min(
         devicePixelRatio,
@@ -90,7 +96,9 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       stageWidth = 0,
       stageHeight = 0;
     function setBuffer() {
-      renderer.setDrawingBufferSize(stageWidth, stageHeight, pixels * budget.scale);
+      const scale = pixels * budget.scale;
+      renderer.setDrawingBufferSize(stageWidth, stageHeight, scale);
+      atmosphere.setSize(stageWidth * scale, stageHeight * scale);
     }
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = canvas;
@@ -186,6 +194,8 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       charge = 0,
       flash = 0;
     const lastFocus = new T.Vector2();
+    const lastGyro = new T.Vector2();
+    const burstOrigin = new T.Vector2(0.5, 0.5);
 
     function onOrientation(e: DeviceOrientationEvent) {
       if (e.gamma == null || e.beta == null) return;
@@ -280,6 +290,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       if (e?.detail) enableGyro();
       if (e?.detail) point(e);
       else mouse.set(0, 0);
+      burstOrigin.set(mouse.x + 0.5, mouse.y + 0.5);
       flash = 1;
       if (reduced.matches) resume();
       field.burst(mouse);
@@ -345,6 +356,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       if (active && (!loadingOverlay?.isConnected || loadingOverlay.classList.contains('exiting')))
         time += dt;
       lastFocus.copy(focus);
+      lastGyro.copy(gyro);
       focus.lerp(mouse, 1 - Math.exp(-dt * 12.5));
       gyro.lerp(gyroTarget, 1 - Math.exp(-dt * 11));
       const tiltMag = Math.min(1, gyro.length());
@@ -604,7 +616,19 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       // Front-to-back opaque groups allow early depth rejection of the occluded pieces.
       for (const p of pieces) p.object.renderOrder = -p.object.position.z;
       shade(camera);
-      renderer.render(scene, camera);
+      atmosphere.render({
+        time,
+        aspect: camera.aspect,
+        velX: (focus.x - lastFocus.x) * 1.4 + (gyro.x - lastGyro.x) * 0.45,
+        velY: (focus.y - lastFocus.y) * 1.4 - (gyro.y - lastGyro.y) * 0.45,
+        cursorX: focus.x + 0.5,
+        cursorY: focus.y + 0.5,
+        cursorPower: flash * 1.0 + charge * 0.72 + (hover ? 0.25 : 0.06),
+        burstOriginX: burstOrigin.x,
+        burstOriginY: burstOrigin.y,
+        burstAmt: flash,
+        motionScale: reduced.matches ? 0 : 1,
+      });
       if (active || charge > 0.002) frame = requestAnimationFrame(tick);
     }
     let visible = true;
@@ -663,6 +687,7 @@ export default function HeroCanvas({ onReady }: { onReady: (ready: boolean) => v
       canvas.removeEventListener('click', scatter);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', restored);
+      atmosphere.dispose();
       disposeMeshes(scene);
       env.dispose();
       renderer.dispose();

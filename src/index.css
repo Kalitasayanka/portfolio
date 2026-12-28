@@ -123,19 +123,83 @@ header > * {
 }
 
 .pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 0;
   height: var(--button);
-  padding: 0 1.36em;
-  gap: 1em;
+  padding: 0 1.45em;
+  gap: 0.72em;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ink);
+  background: #ffffff;
+  color: #09090a;
+  box-shadow: 0 5px 14px rgba(10, 14, 30, 0.08);
   transition:
-    background 0.28s var(--ease),
-    box-shadow 0.28s var(--ease),
-    transform 0.28s var(--ease);
+    color 0.24s var(--ease),
+    box-shadow 0.35s var(--ease),
+    transform 0.35s var(--ease);
 }
-.pill:hover {
-  background: rgba(255, 255, 255, 0.12);
+.pill::before {
+  content: '';
+  position: absolute;
+  left: 1.45em;
+  top: 50%;
+  width: 0.54em;
+  height: 0.54em;
+  border-radius: 50%;
+  background: #001aff;
+  z-index: -1;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s;
+}
+.pill.dark {
+  background: #181a24;
+  color: #ffffff;
+}
+.pill.dot-pill {
+  padding: 0 1.95em 0 2.65em;
+}
+.pill.dot-pill::before {
+  left: 1.55em;
+  background: currentColor;
+  transform: translate(-50%, -50%) scale(1);
+}
+.pill:hover,
+.pill:focus-visible {
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(0, 26, 255, 0.26);
+}
+.pill:hover::before,
+.pill:focus-visible::before {
+  background: #001aff;
+  transform: translate(-50%, -50%) scale(85);
+}
+.pill-label {
+  display: inline-block;
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pill-arrow {
+  position: absolute;
+  right: 1.25em;
+  top: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(0.7em, -50%);
+  transition:
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s;
+}
+:is(.round-link, .flight-continue, .pill.dot-pill):hover .pill-label,
+:is(.round-link, .flight-continue, .pill.dot-pill):focus-visible .pill-label {
+  transform: translateX(-1.05em);
+}
+:is(.round-link, .flight-continue, .pill.dot-pill):hover .pill-arrow,
+:is(.round-link, .flight-continue, .pill.dot-pill):focus-visible .pill-arrow {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 .controls,
 .register .small {
@@ -147,14 +211,20 @@ header > * {
   gap: clamp(8px, 1vw, 22px);
 }
 .controls button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 0;
   height: var(--button);
   border-radius: 99px;
   text-transform: inherit;
   letter-spacing: inherit;
-  background: #e2e4ec;
+  background: #e8eaf2;
+  color: #11131c;
   transition:
-    color 0.3s,
-    background 0.3s,
+    color 0.24s var(--ease),
+    background 0.28s,
+    box-shadow 0.35s var(--ease),
     transform 0.4s var(--ease);
 }
 .sound-toggle {
@@ -162,21 +232,66 @@ header > * {
   place-items: center;
   width: var(--button);
 }
+.sound-toggle::before,
+.menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: #001aff;
+  z-index: -1;
+  pointer-events: none;
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sound-toggle:hover,
+.sound-toggle:focus-visible,
+.menu:hover,
+.menu:focus-visible {
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(0, 26, 255, 0.24);
+}
+.sound-toggle:hover::before,
+.sound-toggle:focus-visible::before,
+.menu:hover::before,
+.menu:focus-visible::before {
+  transform: scale(1.08);
+}
 .sound-toggle svg {
-  width: 45%;
+  width: 52%;
+  color: inherit;
+}
+.sound-toggle svg :is(line, path) {
+  stroke: currentColor;
+  transition: stroke 0.2s var(--ease);
+}
+.sound-toggle:hover svg :is(line, path),
+.sound-toggle:focus-visible svg :is(line, path) {
+  stroke: #ffffff;
+}
+.sound-wave {
+  transform-origin: 12px 8px;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s;
+}
+.sound-wave.is-muted {
+  transform: scaleY(0.001);
+  opacity: 0;
+}
+.sound-dash {
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.sound-dash.is-muted {
+  opacity: 1;
+  transition-delay: 0.14s;
 }
 .controls .pill {
-  padding: 0 1.6em;
-  gap: 1em;
-  background: #282b38;
-  color: white;
-}
-.talk-arrow {
-  width: 0.42em;
-  height: 0.42em;
-  border-radius: 50%;
-  background: currentColor;
-  transition: transform 0.45s var(--ease);
+  padding: 0 1.95em 0 2.65em;
+  gap: 0.72em;
+  background: #181a24;
+  color: #ffffff;
 }
 .menu {
   padding: 0 1.6em;
@@ -191,9 +306,6 @@ header > * {
   width: 0.36em;
   height: 0.36em;
   border-radius: 50%;
-}
-.controls .pill:hover .talk-arrow {
-  transform: scale(1.8);
 }
 .menu:hover span {
   transform: rotate(90deg);
@@ -485,12 +597,9 @@ h1 > span {
 .animated .glass-hover:active {
   transform: scale(0.96);
 }
-.controls button:hover,
-.in-flight .controls button:not(.pill) {
-  background: #fff;
-}
-.controls .pill:hover {
-  background: #08090e;
+.in-flight .controls button:not(.pill):not(:hover):not(:focus-visible) {
+  background: rgba(255, 255, 255, 0.94);
+  color: #11131c;
 }
 .brand {
   transition:

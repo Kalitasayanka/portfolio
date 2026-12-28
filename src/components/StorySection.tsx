@@ -1,4 +1,5 @@
 import { Lines, Cascade } from './Kinetic';
+import { ArrowRight } from 'lucide-react';
 import { reducedMotion } from './motionPreference';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plot } from './Plot';
@@ -162,16 +163,37 @@ export function StorySection({
             <details
               onToggle={(event) => {
                 const details = event.currentTarget;
-                if (details.open)
-                  requestAnimationFrame(() =>
+                if (!details.open) return;
+                requestAnimationFrame(() => {
+                  if (matchMedia('(max-width: 780px)').matches) {
                     details.scrollIntoView({
                       block: 'nearest',
                       behavior: reducedMotion.matches ? 'instant' : 'smooth',
-                    }),
-                  );
+                    });
+                    return;
+                  }
+                  const sk = details.querySelector<HTMLElement>('.story-skills');
+                  const reel = document.querySelector<HTMLElement>('.reel-cover-wrap');
+                  if (!sk || !reel) return;
+                  const overflow = sk.getBoundingClientRect().bottom - (innerHeight - 24);
+                  if (overflow <= 0) return;
+                  // Scroll just enough to keep the full toolkit card readable without crossing the reel expansion trigger.
+                  const openStart = Math.min(innerHeight * 0.22, innerWidth * 0.16);
+                  const safeRoom = Math.max(0, reel.getBoundingClientRect().top - openStart - 16);
+                  const delta = Math.min(overflow, safeRoom);
+                  if (delta > 4) {
+                    window.scrollBy({
+                      top: delta,
+                      behavior: reducedMotion.matches ? 'instant' : 'smooth',
+                    });
+                  }
+                });
               }}
             >
-              <summary className="round-link">My toolkit</summary>
+              <summary className="round-link">
+                <span className="pill-label">My toolkit</span>
+                <ArrowRight className="pill-arrow" size={14} strokeWidth={2.2} aria-hidden="true" />
+              </summary>
               <div className="story-skills">
                 <p className="toolkit-intro">
                   Specializing in Unreal Engine 5, Unity, and Blender, I architect

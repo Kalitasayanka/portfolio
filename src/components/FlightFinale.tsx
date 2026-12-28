@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { PROFILE } from '../data/portfolio';
 import { Kinetic } from './Kinetic';
 import { DieCutStickers, type DieCutStickersHandle } from './DieCutStickers';
@@ -14,7 +15,8 @@ export function FlightFinale({ visible = false }: { visible?: boolean }) {
         ))}
       </h2>
       <a className="flight-continue" href="#contact">
-        ↓ &nbsp; Get in touch &nbsp; ↓
+        <span className="pill-label">Get in touch</span>
+        <ArrowDown className="pill-arrow" size={14} strokeWidth={2.2} aria-hidden="true" />
       </a>
     </div>
   );

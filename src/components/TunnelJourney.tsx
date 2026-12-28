@@ -1,4 +1,5 @@
 import { FrameBudget } from './FrameBudget';
+import { JourneyAtmospherePass } from './AtmospherePost';
 import { PROFILE } from '../data/portfolio';
 import { flightParticles } from './FlightParticles';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -52,6 +53,8 @@ export default function TunnelJourney({
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     const scene = new T.Scene();
+    const fog = new T.FogExp2(0x020612, 0.007);
+    scene.fog = fog;
     const camera = new T.PerspectiveCamera(41, 1, 0.1, 160);
     camera.position.z = 8;
     const env = new T.PMREMGenerator(renderer);
@@ -62,9 +65,11 @@ export default function TunnelJourney({
     scene.environment = texture.texture;
     scene.environmentIntensity = 0.49;
     const composer = new EffectComposer(renderer);
+    const atmosphere = new JourneyAtmospherePass(mobile);
     const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.38, 0.35, 0.82);
     const output = new OutputPass();
     composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(atmosphere);
     composer.addPass(bloom);
     composer.addPass(output);
     const aa = new ShaderPass(FXAAShader);
@@ -143,6 +148,9 @@ export default function TunnelJourney({
     const budget = new FrameBudget();
     let bufferHeight = 0;
     let phase = 0,
+      prevPhase = 0,
+      prevCursorX = 0,
+      prevCursorY = 0,
       shown = false;
     function measure() {
       // Browser chrome can animate through dozens of heights during a single swipe.
@@ -196,14 +204,14 @@ export default function TunnelJourney({
       const open = compact ? ease(0, 0.128, t) : ease(0.018, 0.143, t);
       const twist = simple ? 0 : Math.sin(Math.PI * open);
       // A landscape tablet grows past both sides before the camera enters it.
-      const startW = width * (compact ? 0.916 : 0.46);
-      const startH = Math.min(height * (compact ? 0.63 : 0.78), startW * (compact ? 0.75 : 0.72));
+      const startW = width * (compact ? 0.916 : 0.505);
+      const startH = Math.min(height * (compact ? 0.63 : 0.78), startW * (compact ? 0.75 : 0.71));
       const dw = mix(startW, width, open) + (compact ? width * 0.44 * twist : 0);
       const dh = mix(startH, height, open);
-      const left = compact ? (width - dw) * 0.5 : width * 0.05 * (1 - open);
+      const left = compact ? (width - dw) * 0.5 : width * 0.042 * (1 - open);
       const y = compact
         ? (height - dh) * 0.5
-        : mix(Math.max(height * 0.06, (height - startH) * 0.47), 0, open);
+        : mix(Math.max(height * 0.075, (height - startH) * 0.54), 0, open);
 
       const edge = (1 - open) * startW * (compact ? 0.031 : 0.036);
       if (
@@ -361,6 +369,39 @@ export default function TunnelJourney({
       }
       bloom.enabled = !mobile || night > 0.025 || blue > 0.025 || scatter.visible;
       bloom.strength = 0.14 + night * 0.56 - 0.4 * dive + 0.18 * blue;
+
+      // Dynamic deep-ink volumetric lighting fog + dithered velocity blur (zero ghost clones/washout).
+      const corridorMix = Math.min(1, night + blue);
+      const tVel = Math.min(1, (Math.abs(t - prevPhase) / Math.max(0.005, dt)) * 0.45);
+      const panVelX = (cursor.x - prevCursorX) * 0.12;
+      const panVelY = (cursor.y - prevCursorY) * 0.12;
+      prevPhase = t;
+      prevCursorX = cursor.x;
+      prevCursorY = cursor.y;
+      fog.color.setRGB(
+        mix(mix(0.008, 0.055, night), 0.01, blue) + 0.04 * final,
+        mix(mix(0.025, 0.016, night), 0.05, blue) + 0.06 * final,
+        mix(mix(0.075, 0.095, night), 0.15, blue) + 0.09 * final,
+      );
+      fog.density = (0.006 + 0.009 * night + 0.006 * dive + 0.005 * blue) * (1 - 0.78 * final);
+      atmosphere.update({
+        time,
+        aspect: camera.aspect,
+        lightX: mix(0.27, 0.5 + 0.045 * Math.sin(time), corridorMix) + cursor.x * 0.04,
+        lightY: mix(0.7, 0.5 + 0.045 * Math.cos(time), corridorMix) - cursor.y * 0.04,
+        rayStrength: (0.24 + 0.16 * soar + 0.24 * dive + 0.18 * blue) * (1 - words * 0.42),
+        fogDensity: 0.045 + 0.04 * night + 0.055 * dive + 0.035 * blue,
+        fogR: mix(mix(0.06, 0.22, night), 0.05, blue) + 0.08 * final,
+        fogG: mix(mix(0.16, 0.08, night), 0.19, blue) + 0.09 * final,
+        fogB: mix(mix(0.52, 0.44, night), 0.72, blue),
+        radialBlur: Math.min(0.015, tVel * 0.012 + dive * 0.008 + burst * 0.009),
+        panX: panVelX,
+        panY: panVelY,
+        centerX: 0.5 + cursor.x * 0.045,
+        centerY: 0.5 - cursor.y * 0.045,
+        finaleFade: final,
+        reduced: simple,
+      });
       title.classList.toggle('printing', t > 0.14 && t < 0.314);
       titleEnd.classList.toggle('printing', t > 0.715 && t < 0.848);
       finale.classList.toggle('printing', t > 0.885);
@@ -447,6 +488,7 @@ export default function TunnelJourney({
       });
       pilot.dispose();
       texture.dispose();
+      atmosphere.dispose();
       bloom.dispose();
       aa.dispose();
       key.shadow.dispose();

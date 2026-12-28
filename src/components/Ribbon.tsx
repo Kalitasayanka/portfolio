@@ -114,7 +114,7 @@ export function Ribbon({ mint = false }: { mint?: boolean }) {
         target = 0.37 * clamp((1.43 - y) / 0.81) + 0.63 * clamp((0.61 - y) / 0.66);
       } else {
         const reelY = (reelTop - scrollY) / innerHeight;
-        const start = Math.min(0.74, (innerWidth * 0.5) / innerHeight);
+        const start = Math.min(0.555, (innerWidth * 0.32) / innerHeight);
         target = 0.668 * clamp((0.57 - y) / 0.37) + 0.332 * clamp((start - reelY) / 0.21);
       }
       if (motion.matches) target = 1;

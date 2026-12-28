@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Signature } from './Signature';
 
 export function Navbar({
@@ -15,19 +16,28 @@ export function Navbar({
   onMenu: () => void;
 }) {
   const nav = useRef<HTMLElement>(null);
+  const waveClipId = useId();
   useLayoutEffect(() => {
     const header = nav.current!;
     const journey = document.getElementById('journey')!;
     const footer = document.querySelector('footer')!;
     const brand = header.querySelector<HTMLElement>('.brand')!;
-    // Cache document coordinates. Scrolling and the device's opening animation never need a layout read.
+    // Cache document coordinates. Scrolling only performs a single read on the expanding tablet when mounted.
     let end = Infinity,
-      deviceOnBrand = false;
-    let deviceObserver: IntersectionObserver | undefined;
+      top = 0,
+      bottom = 0,
+      leftEdge = 0;
+    let tablet: Element | null = null;
+    let deviceObserver: MutationObserver | undefined;
     let zones: { top: number; bottom: number; media: boolean }[] = [];
     function update() {
       const y = scrollY;
       const atFooter = y >= end;
+      let deviceOnBrand = false;
+      if (tablet) {
+        const r = tablet.getBoundingClientRect();
+        deviceOnBrand = r.width > 0 && r.top <= bottom - 4 && r.bottom >= top + 4 && r.left <= leftEdge;
+      }
       const zone = zones.find((r) => y > r.top && y < r.bottom);
       header.classList.toggle('at-footer', atFooter);
       header.classList.toggle('in-flight', !atFooter && (deviceOnBrand || !!zone?.media));
@@ -35,26 +45,17 @@ export function Navbar({
     }
     function measure() {
       const y = scrollY;
-      const top = header.offsetTop,
-        bottom = top + header.offsetHeight,
-        mid = (top + bottom) / 2;
-      // Watch a thin strip under the name. It follows the rotating tablet without
-      // measuring a transformed 3D element in the scroll handler.
+      top = header.offsetTop;
+      bottom = top + header.offsetHeight;
+      const mid = (top + bottom) / 2;
+      leftEdge = header.offsetLeft + brand.offsetWidth;
       deviceObserver?.disconnect();
-      const tablet = journey.querySelector('.flight-device');
+      tablet = journey.querySelector('.flight-device');
       if (tablet) {
-        const bottomInset = Math.max(0, innerHeight - mid - 2);
-        deviceObserver = new IntersectionObserver(
-          ([entry]) => {
-            deviceOnBrand = entry.isIntersecting;
-            update();
-          },
-          { rootMargin: '-' + mid + 'px 0px -' + bottomInset + 'px 0px' },
-        );
-        deviceObserver.observe(tablet);
-      } else deviceOnBrand = false;
+        deviceObserver = new MutationObserver(update);
+        deviceObserver.observe(tablet, { attributes: true, attributeFilter: ['data-open'] });
+      }
       end = y + footer.getBoundingClientRect().top - bottom - 6;
-      const leftEdge = header.offsetLeft + brand.offsetWidth;
       zones = [];
       const media = '.stage,.reel-cover-wrap,.artwork,.orbit-fallback,.flight-fallback img';
       document
@@ -110,18 +111,37 @@ export function Navbar({
           aria-pressed={!muted}
           aria-label={muted ? 'Unmute showreel music' : 'Mute showreel music'}
         >
-          <svg viewBox="0 0 24 16" width="20" height="16" fill="none" aria-hidden="true">
-            <path
-              d={muted ? 'M2 8H22' : 'M-22 8q3-9 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0'}
+          <svg viewBox="0 0 24 16" width="22" height="16" fill="none" aria-hidden="true">
+            <clipPath id={waveClipId}>
+              <rect x="3" y="0" width="18" height="16" rx="1" />
+            </clipPath>
+            <line
+              className={muted ? 'sound-dash is-muted' : 'sound-dash'}
+              x1="4.5"
+              y1="8"
+              x2="19.5"
+              y2="8"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.1"
               strokeLinecap="round"
-              className={muted ? undefined : 'sine'}
             />
+            <g clipPath={`url(#${waveClipId})`}>
+              <g className={muted ? 'sound-wave is-muted' : 'sound-wave'}>
+                <path
+                  d="M-24 8q3-8.5 6 0t6 0 6 0 6 0 6 0 6 0 6 0 6 0 6 0"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  className="sine"
+                />
+              </g>
+            </g>
           </svg>
         </button>
-        <button className="pill dark" onClick={onContact} aria-haspopup="dialog">
-          Let’s talk <span className="talk-arrow" aria-hidden="true" />
+        <button className="pill dark dot-pill" onClick={onContact} aria-haspopup="dialog">
+          <span className="pill-label">Let’s talk</span>
+          <ArrowRight className="pill-arrow" size={14} strokeWidth={2.2} aria-hidden="true" />
         </button>
         <button className="menu" onClick={onMenu} aria-label="Menu" aria-haspopup="dialog">
           Menu{' '}

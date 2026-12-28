@@ -1,4 +1,5 @@
 import { spring } from './spring';
+import { ArrowRight } from 'lucide-react';
 import { Kinetic, Lines, narrowScreen } from './Kinetic';
 import { PROFILE } from '../data/portfolio';
 import { reducedMotion } from './motionPreference';
@@ -31,7 +32,8 @@ export function TransitionRibbon() {
           target="_blank"
           rel="noreferrer"
         >
-          See all projects
+          <span className="pill-label">See all projects</span>
+          <ArrowRight className="pill-arrow" size={14} strokeWidth={2.2} aria-hidden="true" />
         </a>
       </div>
       <h2 className="rise">
@@ -110,8 +112,11 @@ export function Motion({ journey }: { journey: boolean }) {
       }
       if (rect.bottom > -vh && rect.top < vh * 1.5) {
         const mobile = slim.matches;
-        const start = Math.min(vh * 0.74, innerWidth * 0.5);
-        const target = mobile || reduce.matches ? 1 : smooth((start - rect.top) / (start * 0.45));
+        // Defer reel expansion slightly when toolkit is open so reading it never overlaps the expanding video.
+        const start = details.open
+          ? Math.min(vh * 0.22, innerWidth * 0.16)
+          : Math.min(vh * 0.49, innerWidth * 0.32);
+        const target = mobile || reduce.matches ? 1 : smooth((start - rect.top) / (start * 0.56));
         const snap = mobile || reduce.matches || rect.bottom < 0 || rect.top > vh;
         const front = leading.step(target, dt, snap);
         const tail = trailing.step(target, dt, snap);
@@ -182,9 +187,14 @@ export function Motion({ journey }: { journey: boolean }) {
             String(settled * (1 + 0.17 * Math.sin(Math.PI * settled))),
           );
 
-          const hide =
-            !mobile && !details.open && !reduce.matches ? smooth(Math.max(target, p) * 3.2) : 0;
+          const hide = !mobile && !reduce.matches ? smooth(Math.max(target, p) * 3.2) : 0;
+          if (details.open && hide >= 0.99) {
+            if (details.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
+              document.activeElement.blur();
+            details.open = false;
+          }
           story.style.setProperty('--hide-copy', String(1 - hide));
+          story.classList.toggle('reel-fading', hide > 0.12);
           story.classList.toggle('reel-wide', hide === 1);
         }
       }
